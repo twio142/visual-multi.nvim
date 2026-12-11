@@ -593,7 +593,7 @@ fun! vm#commands#regex_motion(regex, count, remove) abort
 
     call s:F.Scroll.get()
     let [ R, X ] = [ s:R()[ s:v.index ], s:X() ]
-    call s:before_move()
+    call s:before_move(s:v.single_region ? [R] : s:R())
 
     if s:v.direction
         for r in ( s:v.single_region ? [R] : s:R() )
@@ -652,7 +652,7 @@ fun! s:call_motion(...) abort
 
     let regions = (a:0 && a:1) || s:v.single_region ? [R] : s:R()
 
-    call s:before_move()
+    call s:before_move(regions)
 
     for r in regions | call r.move() | endfor
 
@@ -661,8 +661,15 @@ fun! s:call_motion(...) abort
 endfun
 
 
-fun! s:before_move() abort
-    call s:G.reset_byte_map(0)
+fun! s:before_move(regions) abort
+    " Clear the byte map of the regions that are going to move. If only some
+    " regions move (single region mode), the others must keep their bytes, or
+    " region_at_pos() won't find them anymore.
+    if len(a:regions) == len(s:R())
+        call s:G.reset_byte_map(0)
+    else
+        for r in a:regions | call r.remove_from_byte_map(0) | endfor
+    endif
     if !s:X() | let s:v.merge = 1 | endif
 endfun
 
