@@ -94,7 +94,8 @@ fun! s:Funcs.char_under_cursor() abort
 endfun
 
 fun! s:Funcs.char_at_pos(l, c) abort
-    return matchstr(getline(a:l), '\%' . a:c . 'c.')
+    " The character containing byte column c (which can be any of its bytes).
+    return matchstr(getline(a:l), '.\%>' . a:c . 'c')
 endfun
 
 """"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""

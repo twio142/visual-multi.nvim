@@ -63,7 +63,8 @@ fun! s:Edit.delete(X, register, count, manual) abort
     " Return the deleted text.
     " {{{1
     if s:F.no_regions() | return | endif
-    if !s:v.direction | call vm#commands#invert_direction() | endif
+    " all regions must face forward: inverting isn't enough when they're mixed
+    call vm#commands#reset_direction()
 
     if !a:X     "ask for motion
         return vm#cursors#operation('d', a:count, a:register)

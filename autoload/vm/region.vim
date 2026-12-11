@@ -425,14 +425,10 @@ fun! s:Region.update_content() abort
     call cursor(r.L, r.b+1) | silent keepjumps normal! m]`[y`]
     let r.txt = getreg(s:v.def_reg)
 
+    " r.b is the last byte of the last character (see s:fix_pos), so r.b+1 is
+    " past it and the yank above got the whole region
     if s:v.multiline && r.b == col([r.L, '$'])
         let r.txt .= "\n"
-    else
-        " if last character is multibyte, it won't be yanked, add it manually
-        let lastchar = s:F.char_at_pos(r.L, r.b)
-        if strlen(lastchar) > 1
-            let r.txt .= lastchar
-        endif
     endif
     let r.pat = s:pattern(r)
 endfun
@@ -591,6 +587,21 @@ fun! s:fix_pos(r) abort
         if r.a > eol+1  | let r.a = eol? eol+1 : 1 | endif
         if r.b > eoL+1  | let r.b = eoL? eoL+1 : 1 | endif
     endif
+
+    " With multibyte characters, a must be the first byte of its character
+    " and b the last byte of its character, whatever byte they point to.
+    let r.a = s:char_bounds(r.l, r.a)[0]
+    let r.b = s:char_bounds(r.L, r.b)[1]
+endfun
+
+
+fun! s:char_bounds(lnum, col) abort
+    " [first byte, last byte] of the character containing byte column col.
+    let line = getline(a:lnum)
+    if strlen(line) == strchars(line) | return [a:col, a:col] | endif
+    let s = match(line, '.\%>' . a:col . 'c')
+    if s < 0 | return [a:col, a:col] | endif
+    return [s + 1, s + strlen(matchstr(line, '.', s))]
 endfun
 
 
