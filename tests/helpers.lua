@@ -410,6 +410,7 @@ function Child:globalmap(mode, lhs)
     local want = vim.fn.keytrans(vim.api.nvim_replace_termcodes(lhs, true, true, true))
     for _, k in ipairs(vim.api.nvim_get_keymap(mode)) do
       if vim.fn.keytrans(vim.api.nvim_replace_termcodes(k.lhs, true, true, true)) == want then
+        k.callback = nil -- Lua functions cannot cross RPC
         return k
       end
     end

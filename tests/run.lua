@@ -1,7 +1,8 @@
 -- Test runner for the v2.0 Lua rewrite.
 --
--- Usage: nvim -l tests/run.lua [filter]
---   filter: Lua pattern matched against "<file> <describe> <it>" (optional).
+-- Usage: nvim -l tests/run.lua [--batch N] [filter ...]
+--   filter: plain substring of "<file> <describe> > <it>". A test runs if any filter matches.
+--   --batch N: adds the gate filters of batches 0 to N from tests/batches.lua.
 --
 -- Each spec file uses the globals describe(), it() and pending().
 
@@ -9,7 +10,36 @@ local tests_dir = vim.fs.dirname(vim.fs.normalize(vim.fn.fnamemodify(debug.getin
 package.path = tests_dir .. '/?.lua;' .. package.path
 
 local H = require('helpers')
-local filter = arg[1]
+
+local filters = {}
+do
+  local i = 1
+  while i <= #arg do
+    if arg[i] == '--batch' then
+      local n = assert(tonumber(arg[i + 1]), '--batch needs a number')
+      local batches = require('batches')
+      for b = 0, n do
+        vim.list_extend(filters, (assert(batches[b + 1], 'no batch ' .. b)))
+      end
+      i = i + 2
+    else
+      filters[#filters + 1] = arg[i]
+      i = i + 1
+    end
+  end
+end
+
+local function selected(id)
+  if #filters == 0 then
+    return true
+  end
+  for _, f in ipairs(filters) do
+    if id:find(f, 1, true) then
+      return true
+    end
+  end
+  return false
+end
 
 local results = { pass = 0, fail = 0, pending = 0 }
 local failures = {}
@@ -31,7 +61,7 @@ end
 
 function _G.it(name, fn)
   local id = current_file .. ' ' .. full_name(name)
-  if filter and not id:find(filter) then
+  if not selected(id) then
     return
   end
   local ok, err = xpcall(fn, debug.traceback)
@@ -48,13 +78,12 @@ end
 
 function _G.pending(name, reason)
   local id = current_file .. ' ' .. full_name(name)
-  if filter and not id:find(filter) then
+  if not selected(id) then
     return
   end
   results.pending = results.pending + 1
   io.stdout:write('  skip  ' .. full_name(name) .. (reason and ('  (' .. reason .. ')') or '') .. '\n')
 end
-
 --- A test of an intended v2 change (native behaviour, dropped features, new API).
 --- Skipped when running against v1.
 function _G.it_v2(name, fn)

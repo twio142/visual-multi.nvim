@@ -1,0 +1,188 @@
+-- Every action and its default keymap. The single source for keymaps and require('visual-multi').actions.
+--
+-- Fields:
+--   name   action name (also the key in `maps`)
+--   key    default key; '<leader>' is replaced with the VM leader for the scope; nil: unbound
+--   modes  for permanent and insert maps; session maps default to { 'n', 'x' }
+--   scope  'permanent' (global), 'session' (buffer-local during a session), 'insert' (buffer-local, Insert mode)
+--   only   session maps: nil (both modes), 'cursor' (Normal mode) or 'extend' (Visual mode)
+--   mouse  permanent maps that need mouse_mappings = true
+--   desc   keymap description
+
+local M = {}
+
+local function P(name, key, mode, desc, extra)
+  return vim.tbl_extend('force', { name = name, key = key, modes = { mode }, scope = 'permanent', desc = desc }, extra or {})
+end
+
+local function S(name, key, desc, only)
+  return { name = name, key = key, scope = 'session', only = only, desc = desc }
+end
+
+local function I(name, key, desc)
+  return { name = name, key = key, modes = { 'i' }, scope = 'insert', desc = desc }
+end
+
+M.list = {
+  -- Permanent
+  P('find_under', '<C-n>', 'n', 'Find word under cursor'),
+  P('find_subword_under', '<C-n>', 'x', 'Find selected text'),
+  P('select_all', '<leader>A', 'n', 'Select all occurrences of word'),
+  P('start_regex_search', '<leader>/', 'n', 'Select regex matches'),
+  P('add_cursor_at_pos', '<leader>\\', 'n', 'Add cursor at position'),
+  P('add_cursor_by_motion', nil, 'n', 'Add cursor by motion'),
+  P('add_cursor_down', '<C-Down>', 'n', 'Add cursor down'),
+  P('add_cursor_up', '<C-Up>', 'n', 'Add cursor up'),
+  P('reselect_last', '<leader>gS', 'n', 'Reselect last regions'),
+  P('visual_all', '<leader>A', 'x', 'Select all occurrences of selected text'),
+  P('visual_regex', '<leader>/', 'x', 'Select regex matches in selection'),
+  P('visual_find', '<leader>f', 'x', 'Find selected text'),
+  P('visual_cursors', '<leader>c', 'x', 'Cursors on selected lines'),
+  P('visual_add', '<leader>a', 'x', 'Add selection as region'),
+  P('mouse_word', '<C-RightMouse>', 'n', 'Select word at mouse', { mouse = true }),
+  P('mouse_column', '<M-C-RightMouse>', 'n', 'Cursors in column down to mouse', { mouse = true }),
+
+  -- Session
+  S('exit', '<Esc>', 'Exit Visual-Multi'),
+  S('switch_mode', 'v', 'Switch cursor/extend mode'),
+  S('toggle_single_region', '<leader><CR>', 'Toggle Single Region mode'),
+  S('toggle_mappings', '<leader><Space>', 'Toggle Visual-Multi mappings'),
+  S('find_next', 'n', 'Find next match'),
+  S('find_prev', 'N', 'Find previous match'),
+  S('goto_next', ']', 'Go to next region'),
+  S('goto_prev', '[', 'Go to previous region'),
+  S('skip_region', 'q', 'Skip region'),
+  S('remove_region', 'Q', 'Remove region'),
+  S('remove_last_region', '<leader>q', 'Remove last region'),
+  S('remove_every_n_regions', '<leader>R', 'Remove every n regions'),
+  S('select_operator', 's', 'Select text object at every region'),
+  S('find_operator', 'm', 'Find matches in text object'),
+  S('slash_search', 'g/', 'Search at every region'),
+  S('goto_regex', '<leader>g', 'Go to regex on each line'),
+  S('goto_regex_remove', '<leader>G', 'Go to regex, remove regions without match'),
+  S('case_setting', '<leader>c', 'Cycle case setting'),
+  S('toggle_whole_word', '<leader>w', 'Toggle whole word'),
+  S('case_lower', '<leader>Cu', 'Case: lower'),
+  S('case_upper', '<leader>CU', 'Case: UPPER'),
+  S('case_capitalize', '<leader>CC', 'Case: Capitalize'),
+  S('case_title', '<leader>Ct', 'Case: Title Case'),
+  S('case_camel', '<leader>Cc', 'Case: camelCase'),
+  S('case_pascal', '<leader>CP', 'Case: PascalCase'),
+  S('case_snake', '<leader>Cs', 'Case: snake_case'),
+  S('case_snake_upper', '<leader>CS', 'Case: SNAKE_UPPER'),
+  S('case_dash', '<leader>C-', 'Case: dash-case'),
+  S('case_dot', '<leader>C.', 'Case: dot.case'),
+  S('case_space', '<leader>C<Space>', 'Case: space case'),
+  S('one_per_line', '<leader>L', 'One region per line'),
+  S('filter_regions', '<leader>f', 'Filter regions'),
+  S('merge_regions', '<leader>m', 'Merge regions'),
+  S('transpose', '<leader>t', 'Transpose'),
+  S('rotate', nil, 'Rotate'),
+  S('duplicate', '<leader>d', 'Duplicate', 'extend'),
+  S('align', '<leader>a', 'Align', 'cursor'),
+  S('align_char', '<leader><', 'Align by character', 'cursor'),
+  S('align_regex', '<leader>>', 'Align by regex', 'cursor'),
+  S('split_regions', '<leader>s', 'Split regions', 'extend'),
+  S('transform_regions', '<leader>e', 'Transform regions', 'extend'),
+  S('numbers', '<leader>N', 'Prepend numbers'),
+  S('numbers_append', '<leader>n', 'Append numbers'),
+  S('zero_numbers', '<leader>0N', 'Prepend numbers from 0'),
+  S('zero_numbers_append', '<leader>0n', 'Append numbers from 0'),
+  S('shrink', '<leader>-', 'Shrink regions'),
+  S('enlarge', '<leader>+', 'Enlarge regions'),
+  S('move_left', '<M-S-Left>', 'Move regions left', 'extend'),
+  S('move_right', '<M-S-Right>', 'Move regions right', 'extend'),
+  S('replace_pattern', 'R', 'Replace pattern in regions', 'extend'),
+  S('smart_case_change', 'gc', 'Smart case change', 'extend'),
+  S('insert_line_start', 'I', 'Insert at line start', 'extend'),
+  S('insert_line_end', 'A', 'Insert at line end', 'extend'),
+  S('select_cursor_down', '<M-C-Down>', 'Add cursor down (extend mode)', 'extend'),
+  S('select_cursor_up', '<M-C-Up>', 'Add cursor up (extend mode)', 'extend'),
+  S('g_increase', 'g<C-a>', 'Progressive increase'),
+  S('g_decrease', 'g<C-x>', 'Progressive decrease'),
+  S('alpha_increase', '<leader><C-a>', 'Increase letters too'),
+  S('alpha_decrease', '<leader><C-x>', 'Decrease letters too'),
+  S('run', '<leader>z', 'Run normal command at regions'),
+  S('run_last', '<leader>Z', 'Run last normal command'),
+  S('run_ex', '<leader>x', 'Run Ex command at regions'),
+  S('run_last_ex', '<leader>X', 'Run last Ex command'),
+  S('run_macro', '<leader>@', 'Run macro at regions'),
+  S('run_dot', '<leader>.', 'Run dot at regions'),
+  -- In a session, these permanent Normal-mode commands also work from extend mode,
+  -- shadowing the Visual-mode commands on the same keys.
+  S('select_all', '<leader>A', 'Select all occurrences', 'extend'),
+  S('start_regex_search', '<leader>/', 'Select regex matches', 'extend'),
+
+  -- Insert mode
+  I('insert_next', '<Tab>', 'Next cursor (Single Region mode)'),
+  I('insert_prev', '<S-Tab>', 'Previous cursor (Single Region mode)'),
+  I('insert_paste', '<C-v>', 'Paste at every cursor'),
+}
+
+--- Every action name.
+--- @return table<string, true>
+function M.names()
+  local out = {}
+  for _, e in ipairs(M.list) do
+    out[e.name] = true
+  end
+  return out
+end
+
+--- A callback that looks up the action when it runs, so replacing an action takes effect.
+function M.callback(name)
+  return function()
+    require('visual-multi').actions[name]()
+  end
+end
+
+--- The key for entry `e` with the configured leader, or nil when it is not mapped.
+--- @param e table entry of M.list
+--- @param leader string
+function M.key_for(e, leader)
+  local opts = require('visual-multi.config').options
+  local key = e.key
+  local user = opts.maps[e.name]
+  if user ~= nil then
+    if user == false or user == '' then
+      return nil
+    end
+    return user
+  end
+  if not key then
+    return nil
+  end
+  if e.scope == 'permanent' then
+    if e.mouse and not opts.mouse_mappings then
+      return nil
+    end
+    if not opts.default_mappings and e.name ~= 'find_under' then
+      return nil
+    end
+  end
+  return (key:gsub('<leader>', function() return leader end))
+end
+
+local installed = {} -- { mode, lhs } of the permanent maps
+
+--- (Re)installs the permanent keymaps.
+function M.install_permanent()
+  for _, m in ipairs(installed) do
+    pcall(vim.keymap.del, m[1], m[2])
+  end
+  installed = {}
+  local leader = require('visual-multi.config').options.leader
+  for _, e in ipairs(M.list) do
+    if e.scope == 'permanent' then
+      for _, mode in ipairs(e.modes) do
+        local lhs = M.key_for(e, mode == 'x' and leader.visual or leader.default)
+        if lhs then
+          vim.keymap.set(mode, lhs, M.callback(e.name), { desc = 'VM: ' .. e.desc })
+          installed[#installed + 1] = { mode, lhs }
+        end
+      end
+    end
+  end
+end
+
+return M
