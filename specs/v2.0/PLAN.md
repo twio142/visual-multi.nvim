@@ -15,11 +15,17 @@ How to build what [SPEC.md](SPEC.md) describes, in batches. Each batch ends with
 
 v1 and v2 live in the same repository. `plugin/visual-multi.vim` (v1) loads unless `g:loaded_visual_multi` is set first, and v2 has no `plugin/` file: it does nothing until `setup()` is called.
 
-In your lazy.nvim spec for this plugin, while testing:
+The worktree sits inside lazy.nvim's install folder (`~/.local/share/nvim/lazy`). lazy.nvim treats any `dir` inside that folder as a plugin it installs itself, so it deletes the worktree and tries to clone it again. Link the worktree from somewhere outside that folder first:
+
+```sh
+ln -s ~/.local/share/nvim/lazy/vim-visual-multi/.claude/worktrees/lua-native ~/.local/share/nvim/vm-lua-native
+```
+
+Then, in your lazy.nvim spec for this plugin, while testing:
 
 ```lua
 {
-  dir = '~/.local/share/nvim/lazy/vim-visual-multi/.claude/worktrees/lua-native',
+  dir = '~/.local/share/nvim/vm-lua-native', -- the link, never the worktree path
   init = function() vim.g.loaded_visual_multi = 1 end, -- keep v1 from loading
   config = function() require('visual-multi').setup({ --[[ your options ]] }) end,
 }
