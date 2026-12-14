@@ -165,6 +165,113 @@ end
 
 local installed = {} -- { mode, lhs } of the permanent maps
 
+--- Is there a buffer-local mapping on lhs that VM did not make?
+local function taken(buf, mode, lhs)
+  local m = vim.fn.maparg(lhs, mode, false, true)
+  return type(m) == 'table' and m.buffer == 1 and not (m.desc and m.desc:find('^VM: '))
+end
+
+--- Session keymaps, as { mode, lhs, rhs or callback, opts }.
+local function session_maps(s, insert_only)
+  local opts = require('visual-multi.config').options
+  local leader = opts.leader.buffer
+  local out = {}
+  for _, e in ipairs(M.list) do
+    local modes
+    if e.scope == 'session' and not insert_only then
+      modes = e.only == 'cursor' and { 'n' } or e.only == 'extend' and { 'x' } or { 'n', 'x' }
+    elseif e.scope == 'insert' then
+      local tab = e.name == 'insert_next' or e.name == 'insert_prev'
+      if not tab or (s.single and opts.single_mode_maps) then
+        modes = e.modes
+      end
+    end
+    if modes and (not insert_only or e.scope == 'insert') then
+      local lhs = M.key_for(e, leader)
+      if lhs then
+        for _, mode in ipairs(modes) do
+          out[#out + 1] = { mode, lhs, M.callback(e.name), { desc = 'VM: ' .. e.desc }, e.name }
+        end
+      end
+    end
+  end
+  if not insert_only then
+    for lhs, rhs in pairs(opts.custom_remaps) do
+      out[#out + 1] = { 'n', lhs, rhs, { remap = true, desc = 'VM: remap' } }
+      out[#out + 1] = { 'x', lhs, rhs, { remap = true, desc = 'VM: remap' } }
+    end
+    for lhs, rhs in pairs(opts.custom_noremaps) do
+      out[#out + 1] = { 'n', lhs, rhs, { desc = 'VM: noremap' } }
+    end
+    for lhs, rhs in pairs(opts.custom_motions) do
+      out[#out + 1] = { 'n', lhs, rhs, { desc = 'VM: motion' } }
+      out[#out + 1] = { 'x', lhs, rhs, { desc = 'VM: motion' } }
+    end
+  end
+  return out
+end
+
+--- Installs the buffer keymaps of session s, skipping keys with an existing buffer mapping.
+--- @param keep? table<string, true> action names to leave out (already installed)
+function M.install_session(s, keep)
+  local session = require('visual-multi.session')
+  local conflicts = {}
+  for _, m in ipairs(session_maps(s)) do
+    if not (keep and m[5] and keep[m[5]]) then
+      if taken(s.buf, m[1], m[2]) then
+        conflicts[#conflicts + 1] = { m[1], m[2] }
+      else
+        local o = vim.tbl_extend('force', m[4], { buffer = s.buf })
+        vim.keymap.set(m[1], m[2], m[3], o)
+        s.maps[#s.maps + 1] = { m[1], m[2], m[5] }
+      end
+    end
+  end
+  if not keep then
+    session.conflicts = conflicts
+    if #conflicts > 0 then
+      local keys = vim.tbl_map(function(c) return c[1] .. ' ' .. c[2] end, conflicts)
+      require('visual-multi.util').warn('buffer mappings kept, VM keys skipped: ' .. table.concat(keys, ', ') .. ' (see :VMDebug)')
+    end
+  end
+end
+
+--- Removes the session keymaps of s, except the actions named in keep.
+--- @param keep? table<string, true>
+function M.uninstall_session(s, keep)
+  local left = {}
+  for _, m in ipairs(s.maps) do
+    if keep and m[3] and keep[m[3]] then
+      left[#left + 1] = m
+    elseif vim.api.nvim_buf_is_valid(s.buf) then
+      pcall(vim.keymap.del, m[1], m[2], { buffer = s.buf })
+    end
+  end
+  s.maps = left
+end
+
+--- Reinstalls the Insert-mode keymaps of s (they depend on Single Region mode).
+function M.refresh_insert(s)
+  if s.no_maps or not s.mappings then
+    return
+  end
+  local left = {}
+  for _, m in ipairs(s.maps) do
+    if m[1] == 'i' then
+      pcall(vim.keymap.del, m[1], m[2], { buffer = s.buf })
+    else
+      left[#left + 1] = m
+    end
+  end
+  s.maps = left
+  for _, m in ipairs(session_maps(s, true)) do
+    if not taken(s.buf, m[1], m[2]) then
+      vim.keymap.set(m[1], m[2], m[3], vim.tbl_extend('force', m[4], { buffer = s.buf }))
+      s.maps[#s.maps + 1] = { m[1], m[2], m[5] }
+    end
+  end
+end
+
 --- (Re)installs the permanent keymaps.
 function M.install_permanent()
   for _, m in ipairs(installed) do

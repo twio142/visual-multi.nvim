@@ -15,18 +15,20 @@ function M.setup(opts)
     vim.notify('visual-multi: ' .. table.concat(problems, '; '), vim.log.levels.WARN)
   end
   keymaps.install_permanent()
+  require('visual-multi.session') -- autocmds that detect native cursors
+  require('visual-multi.ex').install()
 end
 
 --- @param buf? integer
 --- @return boolean
 function M.is_active(buf)
-  return false
+  return require('visual-multi.session').get(buf ~= 0 and buf or nil) ~= nil
 end
 
 --- @param buf? integer
 --- @return table
 function M.status(buf)
-  return { active = false }
+  return require('visual-multi.status').get(buf)
 end
 
 return M

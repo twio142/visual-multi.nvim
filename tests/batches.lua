@@ -16,7 +16,8 @@ return {
     'session_spec.lua quit_after_leaving_insert_mode > ',
     'session_spec.lua add_cursor_at_pos_no_mappings > ',
     'session_spec.lua status() > ',
-    'session_spec.lua messages > ',
+    "session_spec.lua messages > \\\\l is not a session keymap",
+    'session_spec.lua messages > session commands show no hints',
     'modes_spec.lua Switch Mode > ',
     'modes_spec.lua Motions > ',
     'modes_spec.lua crossing lines > ',
@@ -27,7 +28,9 @@ return {
     'find_spec.lua Skip, remove, goto > ',
     'find_spec.lua Select All > ',
     'find_spec.lua Search options > ',
-    'highlight_spec.lua ',
+    'highlight_spec.lua highlights > defines no VM highlight groups',
+    'highlight_spec.lua highlights > never changes MCursor or MCursorVisual',
+    'highlight_spec.lua highlights > highlights unselected pattern matches with Search',
     'edit_spec.lua cursor mode edits > ',
     'edit_spec.lua Insert mode > ',
     'edit_spec.lua registers > ',
@@ -55,12 +58,14 @@ return {
     'modes_spec.lua Single Region mode > ',
     'config_spec.lua reselect_first > ',
     'ex_spec.lua :VMSearch > ',
+    'highlight_spec.lua highlights > draws parked cursors in Single Region mode with MCursor',
   },
   -- Batch 3: commands
   {
     'commands_spec.lua ',
     'edit_spec.lua extend mode edits > ',
     'actions_spec.lua actions called from Lua > ',
+    'session_spec.lua messages > prompts use vim.ui.input',
   },
   -- Batch 4: Ex commands (with this, the whole suite)
   {

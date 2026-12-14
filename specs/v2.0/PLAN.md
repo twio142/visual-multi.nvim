@@ -9,7 +9,7 @@ How to build what [SPEC.md](SPEC.md) describes, in batches. Each batch ends with
 - `VM_BACKEND=v1 nvim -l tests/run.lua` must still report 0 failed. If a batch changes a test, the change must hold on v1 or the test must be `it_v2`.
 - The Vimscript files are not edited or deleted. The Lua code never calls them.
 - No `:echo`, no `input()`. Messages go through `vim.notify`, prompts through `vim.ui.input`, key reads through `getcharstr()` (SPEC: Messages and prompts).
-- Whole-buffer work done from a Lua callback starts with `if vim.v.cascading == 1 then return end`, so it runs once at the primary and is not replayed at every cursor.
+- Whole-buffer work done from a Lua callback starts with `if vim.v.cascading then return end` (`v:cascading` is a boolean in Lua), so it runs once at the primary and is not replayed at every cursor.
 
 ## How to try v2 in your own Neovim
 
@@ -82,15 +82,15 @@ Tasks:
 - `search.lua`: patterns (newest first), case setting (session only, never `'ignorecase'`), whole word, `\<word\>` vs literal from Visual mode, pattern from text on first `n` in extend mode.
 - `highlight.lua`: unselected matches in `visual-multi.matches` with `Search`, refreshed after each `CmdAtom` and on `CursorMoved`, only in the visible lines.
 - `ex.lua`: `:VMClear`, `:VMDebug`.
-- Actions implemented: `exit`, `switch_mode`, `toggle_mappings`, `add_cursor_down`, `add_cursor_up`, `add_cursor_at_pos`, `find_under`, `find_subword_under`, `find_next`, `find_prev`, `goto_next`, `goto_prev`, `skip_region`, `remove_region`, `select_all`, `visual_all`, `case_setting`, `toggle_whole_word`, `mouse_word`, `mouse_column`.
+- Actions implemented: `exit`, `switch_mode`, `toggle_mappings`, `add_cursor_down`, `add_cursor_up`, `add_cursor_at_pos`, `find_under`, `find_subword_under`, `find_next`, `find_prev`, `goto_next`, `goto_prev`, `skip_region`, `remove_region`, `select_all`, `visual_all`, `case_setting`, `toggle_whole_word`, `mouse_word`, `mouse_column`. Also, because batch 1 tests use them: `start_regex_search`, `visual_add` (outside a session only), `toggle_single_region` (flag, follow mode and Insert maps; parking is batch 2), `g_increase`, `g_decrease`, `alpha_increase`, `alpha_decrease`, `insert_paste`.
 
 Gate (tests):
 
-- `session_spec.lua` everything except `Reselect Last`
+- `session_spec.lua` everything except `Reselect Last` and `messages > prompts use vim.ui.input` (it needs Numbers: batch 3)
 - `modes_spec.lua Switch Mode`, `Motions`, `crossing lines`
 - `cursors_spec.lua Add Cursor Down/Up`, `Add Cursor At Pos`, `mouse`
 - `find_spec.lua Find Under`, `Skip, remove, goto`, `Select All`, `Search options`
-- `highlight_spec.lua`
+- `highlight_spec.lua` except `draws parked cursors in Single Region mode` (batch 2)
 - `edit_spec.lua cursor mode edits`, `Insert mode`, `registers`
 - `config_spec.lua leader`, `maps`, `show_warnings`, `statusline`
 - `ex_spec.lua :VMClear`, `:VMDebug`, `dropped commands`
@@ -126,6 +126,7 @@ Gate (tests): batch 1, plus:
 - `modes_spec.lua Single Region mode`
 - `config_spec.lua reselect_first`
 - `ex_spec.lua :VMSearch`
+- `highlight_spec.lua draws parked cursors in Single Region mode`
 
 Manual check:
 
@@ -149,6 +150,7 @@ Gate (tests): batches 1 and 2, plus:
 - `commands_spec.lua` (all)
 - `edit_spec.lua extend mode edits`
 - `actions_spec.lua actions called from Lua`
+- `session_spec.lua messages > prompts use vim.ui.input`
 
 Manual check:
 

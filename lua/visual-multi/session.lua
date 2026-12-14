@@ -1,0 +1,216 @@
+-- Per-buffer session lifecycle: start, end, follow mode, buffer keymaps, native detection.
+
+local api = vim.api
+local util = require('visual-multi.util')
+local ns = util.ns
+
+local M = {}
+
+--- [buf] = session state
+M.sessions = {}
+
+--- Keymap conflicts found at the last session start: { mode, lhs }.
+M.conflicts = {}
+
+local busy = {} -- [buf] = true while VM itself changes cursors
+
+local function cfg()
+  return require('visual-multi.config').options
+end
+
+function M.get(buf)
+  return M.sessions[buf or api.nvim_get_current_buf()]
+end
+
+local function extra_count(buf)
+  return #api.nvim_buf_get_extmarks(buf, ns.cursors, 0, -1, { limit = 1 })
+end
+
+--- Runs fn while change detection is off for buf.
+function M.busy(buf, fn)
+  busy[buf] = true
+  local ok, err = pcall(fn)
+  busy[buf] = nil
+  if not ok then
+    error(err, 0)
+  end
+end
+
+local function default_case()
+  local c = cfg().case_setting
+  if c ~= '' then
+    return c
+  end
+  if not vim.o.ignorecase then
+    return 'sensitive'
+  end
+  return vim.o.smartcase and 'smart' or 'ignore'
+end
+
+local function too_large(buf)
+  local limit = cfg().filesize_limit
+  if limit <= 0 then
+    return false
+  end
+  local size = api.nvim_buf_get_offset(buf, api.nvim_buf_line_count(buf))
+  return size > limit
+end
+
+--- Starts a session in buf unless one exists. Returns it, or nil when not allowed.
+--- @param opts? { no_maps?: boolean }
+function M.start(buf, opts)
+  buf = buf or api.nvim_get_current_buf()
+  local s = M.sessions[buf]
+  if s then
+    return s
+  end
+  if too_large(buf) then
+    return nil
+  end
+  opts = opts or {}
+  s = {
+    buf = buf,
+    patterns = {},
+    case = default_case(),
+    single = false,
+    mappings = true,
+    dir = 1,
+    maps = {},
+    no_maps = opts.no_maps or false,
+    follow = vim.bo[buf].follow,
+    had_cursors = false,
+  }
+  M.sessions[buf] = s
+  if not s.no_maps then
+    vim.bo[buf].follow = true
+    require('visual-multi.keymaps').install_session(s)
+  end
+  return s
+end
+
+--- Saves the current regions to the visual-multi.last namespace.
+local function save_last(buf)
+  local ok, list = pcall(require('visual-multi.regions').read)
+  if not ok then
+    return
+  end
+  api.nvim_buf_clear_namespace(buf, ns.last, 0, -1)
+  for _, r in ipairs(list) do
+    pcall(api.nvim_buf_set_extmark, buf, ns.last, r.srow - 1, r.scol, {
+      end_row = r.erow - 1,
+      end_col = r.ecol,
+      strict = false,
+    })
+  end
+end
+
+--- Ends the session in buf: clears cursors, restores follow mode and keymaps.
+function M.stop(buf)
+  buf = buf or api.nvim_get_current_buf()
+  local s = M.sessions[buf]
+  if not s then
+    return
+  end
+  if buf == api.nvim_get_current_buf() then
+    save_last(buf)
+    util.exit_visual()
+  end
+  M.sessions[buf] = nil
+  require('visual-multi.keymaps').uninstall_session(s)
+  M.busy(buf, function()
+    api.nvim_buf_clear_namespace(buf, ns.cursors, 0, -1)
+    api.nvim_buf_clear_namespace(buf, ns.parked, 0, -1)
+    api.nvim_buf_clear_namespace(buf, ns.order, 0, -1)
+  end)
+  api.nvim_buf_clear_namespace(buf, ns.matches, 0, -1)
+  if api.nvim_buf_is_valid(buf) then
+    vim.bo[buf].follow = s.follow
+  end
+  if not cfg().silent_exit then
+    vim.notify('Exited Visual-Multi.', vim.log.levels.INFO)
+  end
+end
+
+--- Called after VM changed the regions: records state and refreshes highlights.
+function M.after_change(buf)
+  local s = M.sessions[buf]
+  if not s then
+    return
+  end
+  s.had_cursors = extra_count(buf) > 0
+  require('visual-multi.highlight').refresh(buf)
+end
+
+--- Checks for sessions started or ended by native commands.
+local function check(buf)
+  if busy[buf] or not api.nvim_buf_is_valid(buf) then
+    return
+  end
+  local s = M.sessions[buf]
+  local n = extra_count(buf)
+  if not s then
+    if n > 0 then
+      s = M.start(buf)
+      if s then
+        s.had_cursors = true
+        require('visual-multi.highlight').refresh(buf)
+      end
+    end
+    return
+  end
+  if n == 0 and s.had_cursors then
+    M.stop(buf)
+    return
+  end
+  s.had_cursors = n > 0
+  require('visual-multi.highlight').refresh(buf)
+end
+
+local group = api.nvim_create_augroup('visual-multi', { clear = true })
+
+api.nvim_create_autocmd('CmdAtom', {
+  group = group,
+  callback = function(ev)
+    local buf = api.nvim_get_current_buf()
+    local s = M.sessions[buf]
+    if s and s.quit_pending then
+      s.quit_pending = nil
+      M.stop(buf)
+      return
+    end
+    check(buf)
+  end,
+})
+
+api.nvim_create_autocmd('ModeChanged', {
+  group = group,
+  callback = function(ev)
+    local buf = api.nvim_get_current_buf()
+    local s = M.sessions[buf]
+    local from = vim.v.event.old_mode or ''
+    if s and from:sub(1, 1) == 'i' and cfg().quit_after_leaving_insert_mode then
+      s.quit_pending = true
+      return
+    end
+    check(buf)
+  end,
+})
+
+api.nvim_create_autocmd('BufWipeout', {
+  group = group,
+  callback = function(ev)
+    M.sessions[ev.buf] = nil
+  end,
+})
+
+api.nvim_create_autocmd({ 'WinScrolled' }, {
+  group = group,
+  callback = function()
+    local buf = api.nvim_get_current_buf()
+    if M.sessions[buf] then
+      require('visual-multi.highlight').refresh(buf)
+    end
+  end,
+})
+
+return M

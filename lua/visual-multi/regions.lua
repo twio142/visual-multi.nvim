@@ -1,0 +1,261 @@
+-- Reading regions in either mode, and creating cursors or selections at every cursor.
+--
+-- A region is { srow, scol, erow, ecol, text = string, backward = bool, primary = bool }:
+-- rows 1-based, columns 0-based bytes, end exclusive. In cursor mode the end equals the start.
+
+local api = vim.api
+local util = require('visual-multi.util')
+local ns = util.ns
+
+local M = {}
+
+local function line(row)
+  return api.nvim_buf_get_lines(0, row - 1, row, false)[1] or ''
+end
+
+--- Byte length of the character starting at `col` (0-based) in `row`, at least 1.
+local function charlen(row, col)
+  local l = line(row)
+  if col >= #l then
+    return 1
+  end
+  local s = l:sub(col + 1)
+  local len = #vim.fn.strcharpart(s, 0, 1)
+  return math.max(len, 1)
+end
+M.charlen = charlen
+
+--- Start byte of the last character before exclusive end `col` in `row`.
+local function last_char(row, col)
+  local l = line(row)
+  if col <= 0 then
+    return 0
+  end
+  if col > #l then
+    return math.max(#l - 1, 0)
+  end
+  return col - 1 + vim.str_utf_start(l, col)
+end
+M.last_char = last_char
+
+local function text_of(r)
+  local l = line(r.erow)
+  local ecol = math.min(r.ecol, #l)
+  local ok, lines = pcall(api.nvim_buf_get_text, 0, r.srow - 1, r.scol, r.erow - 1, ecol, {})
+  local text = ok and table.concat(lines, '\n') or ''
+  if r.ecol > #l and r.erow < api.nvim_buf_line_count(0) then
+    text = text .. '\n'
+  end
+  return text
+end
+
+local function sort(list)
+  table.sort(list, function(a, b)
+    return util.before({ a.srow, a.scol }, { b.srow, b.scol })
+  end)
+  return list
+end
+
+--- Extra cursor positions (extmarks in nvim.multicursor), as { row, col, id }.
+function M.extra_positions()
+  local out = {}
+  for _, m in ipairs(api.nvim_buf_get_extmarks(0, ns.cursors, 0, -1, {})) do
+    out[#out + 1] = { m[2] + 1, m[3], m[1] }
+  end
+  return out
+end
+
+--- The primary's own Visual region.
+local function primary_visual(vmode)
+  local v, c = vim.fn.getpos('v'), vim.fn.getpos('.')
+  local a, b = { v[2], v[3] - 1 }, { c[2], c[3] - 1 }
+  local backward = util.before(b, a)
+  if backward then
+    a, b = b, a
+  end
+  local r
+  if vmode == 'V' then
+    r = { srow = a[1], scol = 0, erow = b[1], ecol = #line(b[1]) }
+  else
+    r = { srow = a[1], scol = a[2], erow = b[1], ecol = b[2] + charlen(b[1], b[2]) }
+    if vmode == '\22' then
+      -- Blockwise: report the primary's block as one region (columns of the block).
+      local sv, ev = math.min(v[3], c[3]) - 1, math.max(v[3], c[3]) - 1
+      r.scol, r.ecol = sv, ev + charlen(b[1], ev)
+    end
+  end
+  r.backward = backward
+  r.primary = true
+  r.head = { c[2], c[3] - 1 }
+  return r
+end
+
+--- Reads every region in buffer order.
+--- @return table[] regions, integer index of the primary (1-based)
+function M.read()
+  local vmode = util.visual_mode()
+  local list = {}
+  local cur = api.nvim_win_get_cursor(0)
+  if not vmode then
+    local seen = { [util.key(cur)] = true }
+    list[1] = { srow = cur[1], scol = cur[2], erow = cur[1], ecol = cur[2], primary = true }
+    for _, p in ipairs(M.extra_positions()) do
+      if not seen[util.key(p)] then
+        seen[util.key(p)] = true
+        list[#list + 1] = { srow = p[1], scol = p[2], erow = p[1], ecol = p[2] }
+      end
+    end
+    for _, r in ipairs(list) do
+      r.text = ''
+      r.backward = false
+    end
+  else
+    local prim = primary_visual(vmode)
+    list[1] = prim
+    local ranges = {}
+    for _, m in ipairs(api.nvim_buf_get_extmarks(0, ns.visual, 0, -1, { details = true })) do
+      local d = m[4]
+      ranges[#ranges + 1] = { srow = m[2] + 1, scol = m[3], erow = (d.end_row or m[2]) + 1, ecol = d.end_col or m[3] }
+    end
+    sort(ranges)
+    local heads = {}
+    for _, m in ipairs(api.nvim_buf_get_extmarks(0, ns.heads, 0, -1, {})) do
+      heads[#heads + 1] = { m[2] + 1, m[3] }
+    end
+    table.sort(heads, util.before)
+    local primary_key = util.key({ prim.srow, prim.scol })
+    for i, r in ipairs(ranges) do
+      local h = heads[i]
+      r.backward = h ~= nil and util.same(h, { r.srow, r.scol }) and not (r.erow == r.srow and r.ecol - r.scol <= charlen(r.srow, r.scol))
+      r.head = h or { r.erow, last_char(r.erow, r.ecol) }
+      -- A range identical to the primary's (a cursor at the primary) is the primary.
+      if util.key({ r.srow, r.scol }) ~= primary_key then
+        list[#list + 1] = r
+      end
+    end
+    for _, r in ipairs(list) do
+      r.text = text_of(r)
+    end
+  end
+  sort(list)
+  local index = 1
+  for i, r in ipairs(list) do
+    if r.primary then
+      index = i
+    end
+  end
+  return list, index
+end
+
+--- Number of regions.
+function M.count()
+  local list = M.read()
+  return #list
+end
+
+--- Replaces all cursors: extra cursors at `positions` except the primary one. Leaves Visual mode.
+--- @param positions table[] { row, col } in any order
+--- @param primary integer index into positions
+function M.set_cursors(positions, primary)
+  util.exit_visual()
+  local buf = api.nvim_get_current_buf()
+  local session = require('visual-multi.session')
+  session.busy(buf, function()
+    api.nvim_buf_clear_namespace(0, ns.cursors, 0, -1)
+    for i, p in ipairs(positions) do
+      if i ~= primary then
+        api.nvim_buf_set_extmark(0, ns.cursors, p[1] - 1, p[2], {})
+      end
+    end
+    api.nvim_win_set_cursor(0, { positions[primary][1], positions[primary][2] })
+  end)
+  session.after_change(buf)
+end
+
+-- Per-cursor selection targets, keyed by start position "row:col".
+local targets = {}
+
+local function select_here()
+  local cur = api.nvim_win_get_cursor(0)
+  local t = targets[util.key(cur)]
+  if not t then
+    return
+  end
+  vim.cmd('normal! v')
+  api.nvim_win_set_cursor(0, { t.erow, t.ecol })
+  if t.backward then
+    vim.cmd('normal! o')
+  end
+  if not util.cascading() then
+    vim.schedule(function()
+      require('visual-multi.session').after_change(api.nvim_get_current_buf())
+    end)
+  end
+end
+
+local plug = '<Plug>(visual-multi-select)'
+local plug_installed = false
+
+--- Replaces all regions with selections. Each range is { srow, scol, erow, ecol } (end exclusive),
+--- optionally with backward = true. The primary ends on ranges[primary].
+--- With a single range it completes immediately; otherwise it completes after pending keys run.
+--- @param ranges table[]
+--- @param primary integer
+function M.select(ranges, primary)
+  if not plug_installed then
+    vim.keymap.set('n', plug, select_here, { desc = 'visual-multi: select at each cursor' })
+    plug_installed = true
+  end
+  util.exit_visual()
+  local buf = api.nvim_get_current_buf()
+  local session = require('visual-multi.session')
+  targets = {}
+  local seen = {}
+  local list = {}
+  for i, r in ipairs(ranges) do
+    local k = util.key({ r.srow, r.scol })
+    if not seen[k] then
+      seen[k] = true
+      local erow = r.erow
+      local ecol = r.ecol
+      -- Inclusive end, on the start byte of the last character.
+      if ecol <= 0 and erow > r.srow then
+        erow = erow - 1
+        ecol = math.max(#line(erow), 1)
+      end
+      local t = { srow = r.srow, scol = r.scol, erow = erow, ecol = last_char(erow, math.max(ecol, r.scol + 1)), backward = r.backward }
+      if t.erow == t.srow and t.ecol < t.scol then
+        t.ecol = t.scol
+      end
+      targets[k] = t
+      list[#list + 1] = { t, i == primary }
+    end
+  end
+  session.busy(buf, function()
+    api.nvim_buf_clear_namespace(0, ns.cursors, 0, -1)
+    local prim
+    for _, e in ipairs(list) do
+      if e[2] then
+        prim = e[1]
+      else
+        api.nvim_buf_set_extmark(0, ns.cursors, e[1].srow - 1, e[1].scol, {})
+      end
+    end
+    prim = prim or list[1][1]
+    api.nvim_win_set_cursor(0, { prim.srow, prim.scol })
+  end)
+  if #list == 1 then
+    select_here()
+  else
+    util.feed(plug, true)
+  end
+end
+
+--- Regions as plain ranges, for passing back to select().
+function M.ranges(list)
+  return vim.tbl_map(function(r)
+    return { srow = r.srow, scol = r.scol, erow = r.erow, ecol = r.ecol, backward = r.backward }
+  end, list)
+end
+
+return M
