@@ -11,7 +11,11 @@ function M.setup(opts)
   local keymaps = require('visual-multi.keymaps')
   local options, problems = config.build(opts, keymaps.names())
   config.options = options
+  local log = require('visual-multi.log')
+  log.enable(options.debug)
+  log.log('setup', 'options %s', options)
   if #problems > 0 then
+    log.log('setup', 'problems: %s', problems)
     vim.notify('visual-multi: ' .. table.concat(problems, '; '), vim.log.levels.WARN)
   end
   keymaps.install_permanent()

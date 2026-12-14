@@ -52,4 +52,22 @@ A.g_decrease = lazy(inc, 'g_decrease')
 A.alpha_increase = lazy(inc, 'alpha_increase')
 A.alpha_decrease = lazy(inc, 'alpha_decrease')
 
+-- With setup({ debug = true }), every action logs its call, the regions after it, and any error.
+local log = require('visual-multi.log')
+for name, fn in pairs(A) do
+  A[name] = function(opts)
+    if not log.on then
+      return fn(opts)
+    end
+    log.log('action', '%s opts=%s count=%d  before: %s', name, opts or {}, vim.v.count, log.state())
+    local res = { xpcall(fn, debug.traceback, opts) }
+    if not res[1] then
+      log.log('ERROR', '%s: %s', name, res[2])
+      error(res[2], 0)
+    end
+    log.log('action', '%s done  after: %s', name, log.state())
+    return unpack(res, 2, table.maxn(res))
+  end
+end
+
 return A

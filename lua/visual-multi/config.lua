@@ -21,6 +21,7 @@ M.defaults = {
   single_mode_maps = true,
   single_mode_auto_reset = true,
   filesize_limit = 0,
+  debug = false,
 }
 
 --- The current configuration. Replaced by every setup() call.

@@ -27,9 +27,11 @@ Then, in your lazy.nvim spec for this plugin, while testing:
 {
   dir = '~/.local/share/nvim/vm-lua-native', -- the link, never the worktree path
   init = function() vim.g.loaded_visual_multi = 1 end, -- keep v1 from loading
-  config = function() require('visual-multi').setup({ --[[ your options ]] }) end,
+  config = function() require('visual-multi').setup({ debug = true --[[, your options ]] }) end,
 }
 ```
+
+`debug = true` logs what the plugin does to `~/.local/state/nvim/visual-multi.log` (`:VMLog` opens it). The log starts fresh each time Neovim starts, so when something goes wrong, say what you did and Claude reads the log.
 
 Your `g:VM_*` settings are ignored by v2. Translate the ones you use into the `setup()` table (SPEC: Configuration); unknown keys produce a warning, so typos show up. Point your lualine component at `require('visual-multi').status()` instead of `vim.b.VM_Selection`.
 

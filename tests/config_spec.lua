@@ -158,3 +158,22 @@ describe('verbose_commands', function()
     H.eq(warned, true)
   end)
 end)
+
+describe('debug', function()
+  it_v2('logs keys, actions, the session and its regions to a file', function()
+    local c = H.child({ setup = false })
+    local path = c:lua('local p = vim.fn.tempname(); require("visual-multi.log").path = p; return p')
+    c:setup({ debug = true })
+    c:buf({ 'foo bar foo' }, { 1, 0 })
+    c:type('<C-n>n<Esc>')
+    local text = table.concat(vim.fn.readfile(path), '\n')
+    for _, want in ipairs({ 'key ', 'find_under opts=', 'START b', '2 region(s)', 'STOP b' }) do
+      H.truthy(text:find(want, 1, true), 'log has ' .. want)
+    end
+  end)
+
+  it_v2('is off by default', function()
+    local c = H.child()
+    H.eq(c:lua('return require("visual-multi.log").on'), false)
+  end)
+end)

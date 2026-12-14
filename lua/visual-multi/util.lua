@@ -24,6 +24,7 @@ end
 --- @param keys string keys in <> notation
 --- @param remap? boolean
 function M.feed(keys, remap)
+  require('visual-multi.log').trace('feed', ('%s (%s)'):format(keys, remap and 'remap' or 'noremap'))
   api.nvim_feedkeys(vim.keycode(keys), remap and 'mi' or 'ni', false)
 end
 
@@ -38,6 +39,7 @@ end
 --- Leaves Visual mode at the primary only (no cascade).
 function M.exit_visual()
   if M.visual_mode() then
+    require('visual-multi.log').trace('exit_vis', 'normal! <Esc> at the primary')
     vim.cmd('normal! \27')
   end
 end
@@ -69,12 +71,14 @@ function M.key(p)
 end
 
 function M.warn(msg)
+  require('visual-multi.log').trace('warn', msg)
   if require('visual-multi.config').options.show_warnings then
     vim.notify('visual-multi: ' .. msg, vim.log.levels.WARN)
   end
 end
 
 function M.error(msg)
+  require('visual-multi.log').trace('ERROR', msg)
   vim.notify('visual-multi: ' .. msg, vim.log.levels.ERROR)
 end
 

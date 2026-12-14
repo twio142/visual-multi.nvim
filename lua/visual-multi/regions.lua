@@ -157,6 +157,7 @@ end
 --- @param positions table[] { row, col } in any order
 --- @param primary integer index into positions
 function M.set_cursors(positions, primary)
+  require('visual-multi.log').trace('regions', ('set_cursors %s primary=%d'):format(vim.inspect(positions, { newline = '', indent = '' }), primary))
   util.exit_visual()
   local buf = api.nvim_get_current_buf()
   local session = require('visual-multi.session')
@@ -178,9 +179,12 @@ local targets = {}
 local function select_here()
   local cur = api.nvim_win_get_cursor(0)
   local t = targets[util.key(cur)]
+  local log = require('visual-multi.log')
   if not t then
+    log.log('select', 'no target at %d:%d, cursor left as is', cur[1], cur[2])
     return
   end
+  log.log('select', 'at %d:%d select to %d:%d%s', cur[1], cur[2], t.erow, t.ecol, t.backward and ' backward' or '')
   vim.cmd('normal! v')
   api.nvim_win_set_cursor(0, { t.erow, t.ecol })
   if t.backward then
@@ -244,6 +248,7 @@ function M.select(ranges, primary)
     prim = prim or list[1][1]
     api.nvim_win_set_cursor(0, { prim.srow, prim.scol })
   end)
+  require('visual-multi.log').trace('regions', ('select %d range(s), primary=%d: %s'):format(#list, primary, vim.inspect(vim.tbl_map(function(e) return { e[1].srow, e[1].scol, e[1].erow, e[1].ecol } end, list), { newline = '', indent = '' })))
   if #list == 1 then
     select_here()
   else

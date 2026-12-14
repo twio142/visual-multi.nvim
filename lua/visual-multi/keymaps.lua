@@ -227,6 +227,7 @@ function M.install_session(s, keep)
       end
     end
   end
+  require('visual-multi.log').log('keymaps', 'installed %d buffer map(s) in b%d, skipped %d: %s', #s.maps, s.buf, #conflicts, conflicts)
   if not keep then
     session.conflicts = conflicts
     if #conflicts > 0 then
@@ -248,6 +249,7 @@ function M.uninstall_session(s, keep)
     end
   end
   s.maps = left
+  require('visual-multi.log').log('keymaps', 'removed buffer maps in b%d, %d kept', s.buf, #left)
 end
 
 --- Reinstalls the Insert-mode keymaps of s (they depend on Single Region mode).

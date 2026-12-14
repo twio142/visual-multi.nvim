@@ -3,6 +3,7 @@
 local api = vim.api
 local util = require('visual-multi.util')
 local ns = util.ns
+local log = require('visual-multi.log')
 
 local M = {}
 
@@ -65,6 +66,7 @@ function M.start(buf, opts)
     return s
   end
   if too_large(buf) then
+    log.log('session', 'not started in b%d: larger than filesize_limit', buf)
     return nil
   end
   opts = opts or {}
@@ -81,6 +83,7 @@ function M.start(buf, opts)
     had_cursors = false,
   }
   M.sessions[buf] = s
+  log.trace('session', ('START b%d case=%s no_maps=%s'):format(buf, s.case, tostring(s.no_maps)))
   if not s.no_maps then
     vim.bo[buf].follow = true
     require('visual-multi.keymaps').install_session(s)
@@ -111,6 +114,7 @@ function M.stop(buf)
   if not s then
     return
   end
+  log.trace('session', ('STOP b%d  %s'):format(buf, log.state()))
   if buf == api.nvim_get_current_buf() then
     save_last(buf)
     util.exit_visual()
@@ -138,18 +142,23 @@ function M.after_change(buf)
     return
   end
   s.had_cursors = extra_count(buf) > 0
+  log.log('change', 'after_change had_cursors=%s  %s', tostring(s.had_cursors), log.state())
   require('visual-multi.highlight').refresh(buf)
 end
 
 --- Checks for sessions started or ended by native commands.
 local function check(buf)
   if busy[buf] or not api.nvim_buf_is_valid(buf) then
+    if busy[buf] then
+      log.log('check', 'skipped: plugin busy')
+    end
     return
   end
   local s = M.sessions[buf]
   local n = extra_count(buf)
   if not s then
     if n > 0 then
+      log.log('check', 'native cursors found, starting a session')
       s = M.start(buf)
       if s then
         s.had_cursors = true
@@ -159,6 +168,7 @@ local function check(buf)
     return
   end
   if n == 0 and s.had_cursors then
+    log.log('check', 'extra cursors gone, ending the session')
     M.stop(buf)
     return
   end
@@ -173,7 +183,17 @@ api.nvim_create_autocmd('CmdAtom', {
   callback = function(ev)
     local buf = api.nvim_get_current_buf()
     local s = M.sessions[buf]
+    if log.on and (s or extra_count(buf) > 0) then
+      local data = vim.deepcopy(ev.data or {})
+      for k, v in pairs(data) do
+        if type(v) == 'string' then
+          data[k] = vim.fn.keytrans(v)
+        end
+      end
+      log.log('CmdAtom', '%s  %s', data, log.state())
+    end
     if s and s.quit_pending then
+      log.log('session', 'quit_pending: ending after Insert mode')
       s.quit_pending = nil
       M.stop(buf)
       return
@@ -188,6 +208,9 @@ api.nvim_create_autocmd('ModeChanged', {
     local buf = api.nvim_get_current_buf()
     local s = M.sessions[buf]
     local from = vim.v.event.old_mode or ''
+    if log.on and (s or extra_count(buf) > 0) then
+      log.log('mode', '%s -> %s', from, vim.v.event.new_mode or '')
+    end
     if s and from:sub(1, 1) == 'i' and cfg().quit_after_leaving_insert_mode then
       s.quit_pending = true
       return

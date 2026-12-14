@@ -29,7 +29,17 @@ local function debug()
   print(table.concat(lines, '\n'))
 end
 
+local function open_log()
+  local log = require('visual-multi.log')
+  if not log.on then
+    util.warn('the debug log is off; call setup({ debug = true }) to turn it on')
+    return
+  end
+  vim.cmd.split(vim.fn.fnameescape(log.path))
+end
+
 function M.install()
+  api.nvim_create_user_command('VMLog', open_log, { bar = true, desc = 'visual-multi: open the debug log' })
   api.nvim_create_user_command('VMClear', clear, { bar = true, range = true, desc = 'visual-multi: end the session and clear highlights' })
   api.nvim_create_user_command('VMDebug', debug, { bar = true, range = true, desc = 'visual-multi: show keymap conflicts' })
 end

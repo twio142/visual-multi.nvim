@@ -194,6 +194,7 @@ Everything else (`x X D Y J ~ & . <C-a> <C-x> a A i I o O c C d r R gu gU y p P 
 | `:VMRegionsToBuffer` | Scratch buffer of region contents; writing it updates the regions |
 | `:VMMassTranspose` | With two patterns, swap all occurrences of each |
 | `:VMDebug` | Show keymap conflicts from the last session start |
+| `:VMLog` | Open the debug log (needs `debug = true`) |
 
 Every command accepts and ignores the `'<,'>` range that typing `:` in extend mode inserts, except `:VMSearch`, where a range is meaningful only when typed explicitly. `:VMSearch` adds its pattern to the session patterns. `:VMLive`, `:VMRegisters` and `:VMTheme` are removed.
 
@@ -219,8 +220,11 @@ require('visual-multi').setup({
   single_mode_maps = true,
   single_mode_auto_reset = true,
   filesize_limit = 0,
+  debug = false,                  -- log to stdpath('log')/visual-multi.log; :VMLog opens it
 })
 ```
+
+With `debug = true`, every `setup()` call starts a fresh log at `stdpath('log') .. '/visual-multi.log'`. Each line has the time, milliseconds since the log started, a tag, the mode, `*` while a command is being repeated at another cursor, and the buffer. It records typed keys, every action with the regions before and after it, session start and end, buffer keymaps installed or skipped, `CmdAtom` and mode changes while cursors exist, the selections made at each cursor, keys the plugin feeds, warnings, and errors with a traceback. `:VMLog` opens the log in a split.
 
 `maps` keys are action names (snake_case, as in the keymap tables); v1's names such as `'Select Operator'` are not accepted. Unknown keys, and unknown action names in `maps` (including dropped commands and v1 names), produce a warning through `vim.notify` with level `WARN`. Calling `setup()` again replaces the configuration and keymaps without duplicating anything.
 
