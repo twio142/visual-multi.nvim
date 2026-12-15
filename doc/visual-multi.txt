@@ -60,28 +60,22 @@ Everything else is native: motions, operators, |.|, Insert mode, |u|.
 ==============================================================================
 2. SETUP                                                  *visual-multi-setup*
 
-v2 does nothing until `setup()` is called. The repository still contains the
-Vimscript plugin (v1), which loads from `plugin/visual-multi.vim` unless
-`g:loaded_visual_multi` is set first. To use v2, set it before plugins load
-and call `setup()`:
+v2 does nothing until `setup()` is called:
 >lua
-    vim.g.loaded_visual_multi = 1
     require('visual-multi').setup({})
 <
 With lazy.nvim:
 >lua
     {
       'twio142/vim-visual-multi',
-      init = function() vim.g.loaded_visual_multi = 1 end,
       config = function() require('visual-multi').setup({}) end,
     }
 <
 Do not give lazy.nvim `keys` for this plugin: its lazy-load stubs replace VM's
 keymaps and are deleted once they fire.
 
-To keep using v1, do not call `setup()` and do not set
-`g:loaded_visual_multi`. v1 reads its `g:VM_*` variables as before; its help
-is in the git history before v2.
+The Vimscript plugin (v1) stays on the `master` branch: install that branch
+to keep using it.
 
 Calling `setup()` again replaces the configuration and the keymaps.
 
@@ -702,9 +696,6 @@ A VM key does something else ~
     lists the ones covered. Outside a session, check `:verbose map <C-n>`:
     lazy-load stubs (lazy.nvim `keys`) and other plugins may take the
     permanent keys.
-
-Both versions seem to run ~
-    Set `g:loaded_visual_multi` before plugins load, so v1 stays off.
 
 Something behaves wrongly ~
     Set `debug = true`, repeat it, and look at |:VMLog|.

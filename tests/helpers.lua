@@ -13,11 +13,18 @@ H.L = '\\\\'
 
 --- Which implementation the tests drive:
 ---   v2 (default): the Lua rewrite, require('visual-multi').
----   v1: the existing Vimscript plugin, through an adapter (see V1_* below). Used to check
----       that test expectations match how VM actually behaves today.
+---   v1: the Vimscript plugin, through an adapter (see V1_* below). Used to check that test
+---       expectations match how v1 behaves. v1 is not in this branch: VM_V1 must point to a
+---       checkout of the master branch.
 H.backend = os.getenv('VM_BACKEND') or 'v2'
 H.v2 = H.backend == 'v2'
 assert(H.backend == 'v1' or H.backend == 'v2', 'VM_BACKEND must be v1 or v2')
+if not H.v2 then
+  local dir = os.getenv('VM_V1')
+  assert(dir and vim.uv.fs_stat(dir .. '/plugin/visual-multi.vim'),
+    'VM_BACKEND=v1 needs VM_V1 set to a checkout of the master branch (v1)')
+  H.v1_root = vim.fs.normalize(vim.fn.fnamemodify(dir, ':p'))
+end
 
 local children = {}
 
@@ -228,6 +235,7 @@ function H.child(opts)
   local job = vim.fn.jobstart({
     vim.v.progpath, '--embed', '--headless', '-u', 'NONE', '-i', 'NONE', '-n', '--noplugin',
     '--cmd', 'set rtp^=' .. vim.fn.fnameescape(H.root),
+    '--cmd', H.v1_root and ('set rtp^=' .. vim.fn.fnameescape(H.v1_root)) or '',
   }, { rpc = true })
   assert(job > 0, 'failed to start child nvim')
   local c = setmetatable({ job = job, plugin = opts.setup ~= false }, Child)

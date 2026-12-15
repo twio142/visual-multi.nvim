@@ -36,7 +36,6 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
 ```lua
 {
   'twio142/vim-visual-multi',
-  init = function() vim.g.loaded_visual_multi = 1 end, -- keep v1 from loading
   config = function()
     require('visual-multi').setup({
       -- options, see :help visual-multi-options
@@ -73,8 +72,4 @@ Moving from v1: `:help visual-multi-migration` lists the option and mapping name
 
 ### Keeping v1
 
-The Vimscript plugin (v1) is still in the repository and works with Vim 8+ and older Neovim. It loads unless `g:loaded_visual_multi` is set, and reads its `g:VM_*` variables as before. To keep using it, do not call `setup()` and do not set `g:loaded_visual_multi`.
-
-To run the v1 tutorial:
-
-    vim -Nu path/to/visual-multi/tutorialrc
+The Vimscript plugin (v1) works with Vim 8+ and older Neovim. It stays on the `master` branch: install that branch to keep using it.
