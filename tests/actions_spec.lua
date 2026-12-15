@@ -30,6 +30,7 @@ local CURSOR = {
   { 'n', '<Esc>', 'exit' },
   { 'n', 'v', 'switch_mode' },
   { 'n', L .. '<CR>', 'toggle_single_region' },
+  { 'n', L .. '=', 'toggle_follow' },
   { 'n', L .. '<Space>', 'toggle_mappings' },
   { 'n', 'n', 'find_next' },
   { 'n', 'N', 'find_prev' },

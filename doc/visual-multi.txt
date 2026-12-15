@@ -201,7 +201,8 @@ selection in a buffer. It also starts when cursors appear natively (Q, zq,
 <C-LeftMouse>, gQ, the API).
 
 While a session runs:
-- 'follow' is on, so motions move every cursor. 'statusline' is never
+- 'follow' is on, so motions move every cursor. Add Cursor At Pos turns it
+  off, as native |Q| does; \\= toggles it. 'statusline' is never
   touched; read |visual-multi-status()| instead.
 - VM's session keymaps are installed in the buffer. They always win: a
   buffer-local mapping on the same key (from a plugin, an ftplugin,
@@ -256,7 +257,11 @@ in |visual-multi-actions|.
                                                word
   start_regex_search    \\/                n   prompt for a pattern, select
                                                the next match
-  add_cursor_at_pos     \\\                n   add a cursor at the cursor
+  add_cursor_at_pos     \\\                n   add a cursor at the cursor;
+                                               like native |Q| it turns
+                                               'follow' off, so the cursor
+                                               stays and the primary moves
+                                               on alone (\\= turns it on)
   add_cursor_by_motion  (unbound)          n   add a cursor, move to
                                                {motion}, add a cursor
   add_cursor_down       <C-Down>           n   add a cursor below
@@ -297,6 +302,11 @@ Basics ~
   exit                  <Esc>          end the session
   switch_mode           v              switch cursor / extend mode
   toggle_single_region  \\<CR>         |visual-multi-single-region|
+  toggle_follow         \\=            cursor mode: 'follow' on/off, like
+                                       native |q=|. Off, motions move only
+                                       the primary (add_cursor_at_pos turns
+                                       it off). Kept when Single Region mode
+                                       turns off
   toggle_mappings       \\<Space>      remove all session keymaps except
                                        <Esc> and itself; again to restore
   command_line          :              extend mode: command line without the

@@ -85,7 +85,8 @@ function M.add_cursor_vertical(dir, opts)
   session.after_change(buf)
 end
 
---- \\\ : toggles a cursor at the primary.
+--- \\\ : toggles a cursor at the primary. Like native Q, it frees the primary ('follow'
+--- off), so the cursor stays and the primary moves on alone; \\= ties it again.
 function M.add_cursor_at_pos()
   if util.cascading() then
     return
@@ -112,6 +113,7 @@ function M.add_cursor_at_pos()
       api.nvim_buf_set_extmark(0, ns.cursors, cur[1] - 1, cur[2], {})
     end)
   end
+  require('visual-multi.modes').set_free(s, true)
   session.after_change(buf)
 end
 

@@ -65,6 +65,7 @@ Namespaces owned by v2.0:
 - **Cursor mode to extend mode**: `v` (Switch Mode). Each cursor gets a one-character selection. Selection commands (`<C-n>`, Visual Add, ...) also enter extend mode.
 - **Extend mode to cursor mode**: `v`. Each cursor lands at its selection head (the moving end).
 - Motions in cursor mode move all cursors (follow mode). Motions in extend mode extend all selections (native).
+- Add Cursor At Pos (`\\\`) frees the primary, as native `Q` does: it turns `'follow'` off, so the new cursor stays and the primary moves on alone to the next spot. `\\=` (`toggle_follow`, cursor mode) turns `'follow'` on again, or off, as native `q=` does. The choice holds when Single Region mode turns off; the session end restores the value from before the session.
 - `o` in extend mode flips every selection (native).
 - `i`/`a` text objects in extend mode reshape every selection (native).
 - Motions move cursors and selections across lines freely in both modes (native). There is no multiline mode.
@@ -131,6 +132,7 @@ Shared keys. Extend mode is Visual mode, so session commands are also mapped in 
 | `exit` | `<Esc>` | Ends the session |
 | `switch_mode` | `v` | |
 | `toggle_single_region` | `\\<CR>` | |
+| `toggle_follow` | `\\=` | Cursor mode; `'follow'` off/on, like native `q=` |
 | `toggle_mappings` | `\\<Space>` | Removes all session keymaps except `<Esc>` and itself |
 | `find_next` / `find_prev` | `n` / `N` | |
 | `goto_next` / `goto_prev` | `]` / `[` | Primary moves to the next/previous region |
@@ -344,7 +346,7 @@ Behaviour that intentionally differs from the Vimscript plugin. Each is covered 
 |---|---|
 | Cursors only come from VM commands | Native cursors (`Q`, `zq`, mouse, API) join a session |
 | Session ends when leaving the buffer | Session survives buffer switches (native cursors are per buffer) |
-| Cursor mode moves cursors itself | Native `'follow'` mode is on during a session, off in Single Region mode |
+| Cursor mode moves cursors itself | Native `'follow'` mode is on during a session, off in Single Region mode and after Add Cursor At Pos (like native `Q`) until `\\=` |
 | Hints, infoline and messages via `:echo`; prompts via `input()` | No hints; only warnings, errors and the exit message, via `vim.notify`; prompts via `vim.ui.input` (see [Messages and prompts](#messages-and-prompts)) |
 | Align also runs from extend mode | Align is cursor-mode only |
 | Clearing via VM only | Native `CTRL-L` or clearing the namespace also ends the session |
