@@ -39,6 +39,9 @@ local function open_log()
 end
 
 function M.install()
+  api.nvim_create_user_command('VMSearch', function(ev)
+    require('visual-multi.filters').vm_search(ev)
+  end, { bang = true, range = true, nargs = '?', desc = 'visual-multi: select pattern matches in range' })
   api.nvim_create_user_command('VMLog', open_log, { bar = true, desc = 'visual-multi: open the debug log' })
   api.nvim_create_user_command('VMClear', clear, { bar = true, range = true, desc = 'visual-multi: end the session and clear highlights' })
   api.nvim_create_user_command('VMDebug', debug, { bar = true, range = true, desc = 'visual-multi: show keymap conflicts' })

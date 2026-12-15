@@ -57,7 +57,9 @@ M.list = {
   S('remove_every_n_regions', '<leader>R', 'Remove every n regions'),
   S('select_operator', 's', 'Select text object at every region'),
   S('find_operator', 'm', 'Find matches in text object'),
-  S('slash_search', 'g/', 'Search at every region'),
+  -- An expression mapping returning '/', so native multicursor replays the whole search
+  -- (with the typed pattern) at every cursor.
+  vim.tbl_extend('force', S('slash_search', 'g/', 'Search at every region'), { expr = true }),
   S('goto_regex', '<leader>g', 'Go to regex on each line'),
   S('goto_regex_remove', '<leader>G', 'Go to regex, remove regions without match'),
   S('case_setting', '<leader>c', 'Cycle case setting'),
@@ -96,8 +98,8 @@ M.list = {
   S('smart_case_change', 'gc', 'Smart case change', 'extend'),
   S('insert_line_start', 'I', 'Insert at line start', 'extend'),
   S('insert_line_end', 'A', 'Insert at line end', 'extend'),
-  S('select_cursor_down', '<M-C-Down>', 'Add cursor down (extend mode)', 'extend'),
-  S('select_cursor_up', '<M-C-Up>', 'Add cursor up (extend mode)', 'extend'),
+  S('select_cursor_down', '<M-C-Down>', 'Add selection down'),
+  S('select_cursor_up', '<M-C-Up>', 'Add selection up'),
   S('g_increase', 'g<C-a>', 'Progressive increase'),
   S('g_decrease', 'g<C-x>', 'Progressive decrease'),
   S('alpha_increase', '<leader><C-a>', 'Increase letters too'),
@@ -190,7 +192,15 @@ local function session_maps(s, insert_only)
       local lhs = M.key_for(e, leader)
       if lhs then
         for _, mode in ipairs(modes) do
-          out[#out + 1] = { mode, lhs, M.callback(e.name), { desc = 'VM: ' .. e.desc }, e.name }
+          local rhs, o = M.callback(e.name), { desc = 'VM: ' .. e.desc }
+          if e.expr then
+            local name = e.name
+            rhs = function()
+              return require('visual-multi').actions[name]({ expr = true })
+            end
+            o.expr = true
+          end
+          out[#out + 1] = { mode, lhs, rhs, o, e.name }
         end
       end
     end

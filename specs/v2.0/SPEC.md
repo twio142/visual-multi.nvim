@@ -158,7 +158,7 @@ Shared keys. Extend mode is Visual mode, so session commands are also mapped in 
 | `replace_pattern` | `R` | Extend mode; cursor mode uses native Replace mode |
 | `smart_case_change` | `gc` | Extend mode |
 | `insert_line_start` / `insert_line_end` | `I` / `A` | Extend mode: like cursor mode, insert at the start/end of each region's line, once per line |
-| `select_cursor_down` / `select_cursor_up` | `<M-C-Down>` / `<M-C-Up>` | Add a cursor below/above in extend mode (session only, not permanent) |
+| `select_cursor_down` / `select_cursor_up` | `<M-C-Down>` / `<M-C-Up>` | Add a selection below/above the primary, same width; from cursor mode, cursors first become one-character selections (session only, not permanent) |
 | `g_increase` / `g_decrease` | `g<C-a>` / `g<C-x>` | Progressive, like `v_g_CTRL-A` |
 | `alpha_increase` / `alpha_decrease` | `\\<C-a>` / `\\<C-x>` | With `nrformats+=alpha` |
 | `run` | `\\z` | Normal command, or Visual command in extend mode |

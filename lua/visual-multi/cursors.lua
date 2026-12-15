@@ -115,6 +115,110 @@ function M.add_cursor_at_pos()
   session.after_change(buf)
 end
 
+--- \\c in Visual mode: a cursor on every selected line, at column 0 for a linewise
+--- selection, otherwise at the left column of the selection.
+function M.visual_cursors()
+  if util.cascading() then
+    return
+  end
+  local mode = util.visual_mode()
+  if not mode then
+    return
+  end
+  local v, c = vim.fn.getpos('v'), vim.fn.getpos('.')
+  local first, last = math.min(v[2], c[2]), math.max(v[2], c[2])
+  local vcol = mode == 'V' and 1 or math.min(vim.fn.virtcol({ v[2], v[3] }), vim.fn.virtcol({ c[2], c[3] }))
+  util.exit_visual()
+  local buf = api.nvim_get_current_buf()
+  if not session.get(buf) and not session.start(buf) then
+    return
+  end
+  local positions, primary = {}, 1
+  for lnum = first, last do
+    local col = column_on(lnum, vcol)
+    if col then
+      positions[#positions + 1] = { lnum, col }
+      if lnum == c[2] then
+        primary = #positions
+      end
+    end
+  end
+  if #positions == 0 then
+    return session.stop(buf)
+  end
+  require('visual-multi.regions').set_cursors(positions, primary)
+end
+
+--- Add Cursor By Motion: a cursor here, and the primary moves by the typed motion.
+function M.add_cursor_by_motion()
+  if util.cascading() then
+    return
+  end
+  local motion = require('visual-multi.regions').read_motion()
+  if not motion then
+    return
+  end
+  util.exit_visual()
+  local buf = api.nvim_get_current_buf()
+  local s = session.get(buf) or session.start(buf)
+  if not s then
+    return
+  end
+  local cur = api.nvim_win_get_cursor(0)
+  session.busy(buf, function()
+    if not extmark_at(cur[1], cur[2]) then
+      api.nvim_buf_set_extmark(0, ns.cursors, cur[1] - 1, cur[2], {})
+    end
+    vim.cmd('normal! ' .. vim.keycode(motion))
+    local now = api.nvim_win_get_cursor(0)
+    local there = extmark_at(now[1], now[2])
+    if there then
+      api.nvim_buf_del_extmark(0, ns.cursors, there)
+    end
+  end)
+  session.after_change(buf)
+end
+
+--- <M-C-Down> / <M-C-Up>: a new selection below/above the primary, of the same width,
+--- in extend mode (cursors become one-character selections).
+function M.select_cursor_vertical(dir, opts)
+  if util.cascading() or not session.get() then
+    return
+  end
+  local regions = require('visual-multi.regions')
+  local list, index = regions.read()
+  local ranges = regions.ranges(list)
+  for _, r in ipairs(ranges) do
+    if r.erow == r.srow and r.ecol <= r.scol then
+      r.ecol = r.scol + regions.charlen(r.srow, r.scol)
+    end
+  end
+  local primary = index
+  for _ = 1, util.count(opts) do
+    local p = ranges[primary]
+    local lnum = p.srow + dir
+    if lnum < 1 or lnum > api.nvim_buf_line_count(0) then
+      break
+    end
+    local svcol = vim.fn.virtcol({ p.srow, p.scol + 1 })
+    local evcol = vim.fn.virtcol({ p.erow, math.max(p.ecol, 1) })
+    local scol = column_on(lnum, svcol)
+    if not scol then
+      break
+    end
+    local ecol = math.max(vim.fn.virtcol2col(0, lnum, evcol), scol + 1)
+    local new = { srow = lnum, scol = scol, erow = lnum, ecol = ecol, backward = p.backward }
+    ranges[#ranges + 1] = new
+    table.sort(ranges, function(a, b) return util.before({ a.srow, a.scol }, { b.srow, b.scol }) end)
+    for i, r in ipairs(ranges) do
+      if r == new then
+        primary = i
+      end
+    end
+  end
+  regions.select(ranges, primary)
+end
+
 --- Moves the primary to the mouse position. Returns false when the click is outside the window.
 local function to_mouse()
   local m = vim.fn.getmousepos()

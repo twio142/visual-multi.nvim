@@ -170,7 +170,7 @@ local function check(buf)
     end
     return
   end
-  if n == 0 and s.had_cursors then
+  if n == 0 and s.had_cursors and not s.parked then
     log.log('check', 'extra cursors gone, ending the session')
     M.stop(buf)
     return
@@ -259,6 +259,11 @@ api.nvim_create_autocmd('CmdAtom', {
       -- A command ran in this buffer after Visual mode ended: it was not left by leaving the window.
       s.left_visual = nil
       snapshot(s)
+      if s.unpark_pending and api.nvim_get_mode().mode:sub(1, 1) ~= 'i' then
+        s.unpark_pending = nil
+        log.log('single', 'Insert mode done, restoring parked cursors')
+        require('visual-multi.modes').unpark_all(s)
+      end
     end
     if s and s.quit_pending then
       log.log('session', 'quit_pending: ending after Insert mode')
@@ -283,6 +288,19 @@ api.nvim_create_autocmd('ModeChanged', {
     if s and is_visual(from) and (to == 'n' or to:sub(1, 1) == 'c') then
       s.left_visual = s.extend
     end
+    -- Single Region mode: park the other cursors while in Insert mode.
+    if s and to == 'i' then
+      if s.jumping then
+        s.jumping = nil
+      elseif s.single and not s.parked then
+        log.log('single', 'entering Insert mode with %s, parking the other cursors', s.insert_cmd or 'i')
+        require('visual-multi.modes').park_all(s)
+      end
+    elseif s and from == 'i' and s.parked and not s.jumping then
+      -- Restored on the next CmdAtom: the insert is replayed at every cursor that exists
+      -- when its command ends, so the parked ones must come back only after that.
+      s.unpark_pending = true
+    end
     if s and from:sub(1, 1) == 'i' and cfg().quit_after_leaving_insert_mode then
       s.quit_pending = true
       return
@@ -290,6 +308,17 @@ api.nvim_create_autocmd('ModeChanged', {
     check(buf)
   end,
 })
+
+-- The command that enters Insert mode, so <Tab> in Single Region mode can repeat it.
+local INSERT = { i = true, a = true, I = true, A = true }
+vim.on_key(function(_, typed)
+  if typed and INSERT[typed] and api.nvim_get_mode().mode == 'n' then
+    local s = M.sessions[api.nvim_get_current_buf()]
+    if s then
+      s.insert_cmd = typed
+    end
+  end
+end, api.nvim_create_namespace('visual-multi.insert-cmd'))
 
 api.nvim_create_autocmd('BufWipeout', {
   group = group,

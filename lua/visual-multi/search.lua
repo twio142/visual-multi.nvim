@@ -414,16 +414,13 @@ end
 
 --- Applies a new region list in the current mode.
 local function apply(list, primary)
-  if #list == 0 then
-    return session.stop()
-  end
-  primary = math.max(1, math.min(primary, #list))
-  if util.visual_mode() then
-    regions.select(regions.ranges(list), primary)
-  else
-    regions.set_cursors(vim.tbl_map(function(r) return { r.srow, r.scol } end, list), primary)
-  end
+  return regions.apply(list, primary)
 end
+
+M.next_match = next_match
+M.record = record
+M.starts = starts
+M.ensure = ensure
 
 --- q
 function M.skip_region(opts)

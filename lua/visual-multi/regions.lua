@@ -248,6 +248,11 @@ function M.select(ranges, primary)
     prim = prim or list[1][1]
     api.nvim_win_set_cursor(0, { prim.srow, prim.scol })
   end)
+  -- A single selection has no extra cursors; that must not read as "cursors gone".
+  local s = session.get(buf)
+  if s then
+    s.had_cursors = #list > 1
+  end
   require('visual-multi.log').trace('regions', ('select %d range(s), primary=%d: %s'):format(#list, primary, vim.inspect(vim.tbl_map(function(e) return { e[1].srow, e[1].scol, e[1].erow, e[1].ecol } end, list), { newline = '', indent = '' })))
   if #list == 1 then
     select_here()
@@ -261,6 +266,50 @@ function M.ranges(list)
   return vim.tbl_map(function(r)
     return { srow = r.srow, scol = r.scol, erow = r.erow, ecol = r.ecol, backward = r.backward }
   end, list)
+end
+
+--- Replaces the regions with `list` in the current mode (selections in extend mode,
+--- cursors at the starts in cursor mode). An empty list ends the session.
+--- @param list table[] regions or ranges, in buffer order
+--- @param primary integer
+--- @param command? boolean the list is the result of a command: reselect_first applies
+function M.apply(list, primary, command)
+  local session = require('visual-multi.session')
+  if #list == 0 then
+    return session.stop()
+  end
+  if command and require('visual-multi.config').options.reselect_first then
+    primary = 1
+  end
+  primary = math.max(1, math.min(primary, #list))
+  if util.visual_mode() then
+    M.select(M.ranges(list), primary)
+  else
+    M.set_cursors(vim.tbl_map(function(r) return { r.srow, r.scol } end, list), primary)
+  end
+end
+
+--- Reads a text object or motion typed by the user: [count] then one key, or two keys
+--- for i/a objects and for motions that take a character. nil when cancelled with <Esc>.
+function M.read_motion()
+  local keys = ''
+  while true do
+    local ch = vim.fn.getcharstr()
+    if ch == '\27' then
+      return nil
+    end
+    keys = keys .. ch
+    if not ch:match('^%d$') or (ch == '0' and not keys:match('%d.$')) then
+      if ch:match('^[iafFtTgz%[%]\'`]$') then
+        local ch2 = vim.fn.getcharstr()
+        if ch2 == '\27' then
+          return nil
+        end
+        keys = keys .. ch2
+      end
+      return keys
+    end
+  end
 end
 
 return M
