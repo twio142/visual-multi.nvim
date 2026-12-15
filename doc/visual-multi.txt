@@ -241,7 +241,8 @@ Cursor mode and extend mode                             *visual-multi-modes*
   its text the first time |n| or |N| is used in extend mode.
 - Matches that are not selected are highlighted with |hl-Search|.
 - The `case_setting` option decides how patterns match case; VM never
-  changes 'ignorecase' or 'smartcase'. `\\w` toggles whole-word matching.
+  changes 'ignorecase' or 'smartcase'. A |/\c| or |/\C| in a pattern wins
+  over it, as in Vim's own search. `\\w` toggles whole-word matching.
 
 ==============================================================================
 6. PERMANENT KEYMAPS                                  *visual-multi-permanent*
@@ -687,7 +688,8 @@ Behaviour that changed ~
   linewise.
 - Insert <C-w> is native.
 - The statusline is never touched.
-- Case Setting (`\\c`) is dropped: set the `case_setting` option.
+- Case Setting (`\\c`) is dropped: set the `case_setting` option, or put
+  |/\c| or |/\C| in the pattern.
 - Case conversions are separate keys (`\\Cu`, `\\CU`, ...), with no menu.
 - Slash Search is on `/` (v1: `g/`); native `/` is not available during a
   session.

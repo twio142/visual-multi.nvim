@@ -86,6 +86,7 @@ Namespaces owned by v2.0:
 - `n`/`N` go to the next/previous match after the primary, wrapping around the buffer. A match that is not a region yet is added; one that already is just becomes the primary, so once every match is selected `n`/`N` move between the regions.
 - A region created without a pattern (Visual Add, Add Cursor, ...) gets one from its text the first time `n`/`N` is used in extend mode. No pattern is ever added in cursor mode.
 - Pattern matches that are not selected are highlighted in `visual-multi.matches` with `Search`.
+- A `\c` or `\C` in a pattern (`\\/`, `:VMSearch`) wins over the case setting, as in Vim's own search.
 - The `case_setting` option applies `\C`/`\c` to every search without one of its own; `''` follows `'ignorecase'`/`'smartcase'`. It is read when a session starts (`status().case`); VM never changes `'ignorecase'` or `'smartcase'`.
 
 ## Keymaps
@@ -358,7 +359,7 @@ Behaviour that intentionally differs from the Vimscript plugin. Each is covered 
 | `g:VM_*` variables | `setup()` table; unknown keys warn |
 | `g:VM_maps` names like `'Select Operator'`; `<Plug>` maps | snake_case action names in `maps`; `vm.actions` |
 | Case Conversion Menu (`\\C` echoes a menu, then reads a key) | One keymap per conversion (`\\Cu`, `\\CU`, ...) with a `desc`, no menu |
-| Case Setting (`\\c`) changes `'ignorecase'`/`'smartcase'` globally | Dropped: the `case_setting` option |
+| Case Setting (`\\c`) changes `'ignorecase'`/`'smartcase'` globally | Dropped: the `case_setting` option, or `\c`/`\C` in the pattern |
 | Goto Regex and Align Char echo `Find regex [n chars] >` | They read keys silently |
 | Slash Search is on `g/`; `/` in a session is the native search | Slash Search is on `/`; native `/` is not available during a session |
 | A VM key with a buffer-local mapping already on it is not mapped (unless in `g:VM_force_maps`), with a warning | VM's key is active during the session; the buffer mapping is restored when it ends. `force_maps` is not needed |

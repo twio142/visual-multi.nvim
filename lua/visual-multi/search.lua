@@ -34,8 +34,18 @@ function M.pattern(s)
   else
     pat = table.concat(vim.tbl_map(function(p) return '\\%(' .. p .. '\\)' end, s.patterns), '\\|')
   end
+  -- A \c or \C of the user's own wins, as in Vim's own search: adding one would override it
+  -- (Vim lets \c win when both are in a pattern).
+  local own = false
+  for esc in pat:gmatch('\\(.)') do
+    if esc == 'c' or esc == 'C' then
+      own = true
+    end
+  end
   local flag
-  if s.case == 'sensitive' then
+  if own then
+    flag = ''
+  elseif s.case == 'sensitive' then
     flag = '\\C'
   elseif s.case == 'ignore' then
     flag = '\\c'
