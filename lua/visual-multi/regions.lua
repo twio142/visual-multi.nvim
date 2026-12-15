@@ -173,12 +173,35 @@ function M.set_cursors(positions, primary)
   session.after_change(buf)
 end
 
--- Per-cursor selection targets, keyed by start position "row:col".
-local targets = {}
+-- Per-cursor selection targets: an extmark from the start to the exclusive end of each
+-- selection, so they follow edits. Native multicursor does not end the atom of the fed
+-- select key, so it is replayed at every cursor with the next command, after the primary
+-- ran that command (e.g. `c`, which shifts the text of the cursors after it).
+local targets_ns = api.nvim_create_namespace('visual-multi.targets')
+local backward_targets = {} -- [extmark id] = true
+
+--- The target starting at the cursor, as { srow, scol, erow, ecol (inclusive), backward }.
+local function target_here(cur)
+  local marks = api.nvim_buf_get_extmarks(0, targets_ns, { cur[1] - 1, cur[2] }, { cur[1] - 1, cur[2] }, { details = true })
+  local m = marks[1]
+  if not m then
+    return nil
+  end
+  local erow, ecol = m[4].end_row + 1, m[4].end_col
+  if ecol <= 0 and erow > m[2] + 1 then
+    erow = erow - 1
+    ecol = math.max(#line(erow), 1)
+  end
+  local t = { srow = m[2] + 1, scol = m[3], erow = erow, ecol = last_char(erow, math.max(ecol, (erow == m[2] + 1 and m[3] or 0) + 1)), backward = backward_targets[m[1]] }
+  if t.erow == t.srow and t.ecol < t.scol then
+    t.ecol = t.scol
+  end
+  return t
+end
 
 local function select_here()
   local cur = api.nvim_win_get_cursor(0)
-  local t = targets[util.key(cur)]
+  local t = target_here(cur)
   local log = require('visual-multi.log')
   if not t then
     log.log('select', 'no target at %d:%d, cursor left as is', cur[1], cur[2])
@@ -213,25 +236,27 @@ function M.select(ranges, primary)
   util.exit_visual()
   local buf = api.nvim_get_current_buf()
   local session = require('visual-multi.session')
-  targets = {}
+  api.nvim_buf_clear_namespace(0, targets_ns, 0, -1)
+  backward_targets = {}
   local seen = {}
   local list = {}
+  local nlines = api.nvim_buf_line_count(0)
   for i, r in ipairs(ranges) do
     local k = util.key({ r.srow, r.scol })
     if not seen[k] then
       seen[k] = true
-      local erow = r.erow
-      local ecol = r.ecol
-      -- Inclusive end, on the start byte of the last character.
-      if ecol <= 0 and erow > r.srow then
-        erow = erow - 1
-        ecol = math.max(#line(erow), 1)
+      -- Exclusive end inside the buffer: past the line's end means the start of the next line.
+      local erow, ecol = r.erow, math.max(r.ecol, r.erow == r.srow and r.scol + 1 or 0)
+      if ecol > #line(erow) then
+        if erow < nlines then
+          erow, ecol = erow + 1, 0
+        else
+          ecol = #line(erow)
+        end
       end
-      local t = { srow = r.srow, scol = r.scol, erow = erow, ecol = last_char(erow, math.max(ecol, r.scol + 1)), backward = r.backward }
-      if t.erow == t.srow and t.ecol < t.scol then
-        t.ecol = t.scol
-      end
-      targets[k] = t
+      local id = api.nvim_buf_set_extmark(0, targets_ns, r.srow - 1, r.scol, { end_row = erow - 1, end_col = ecol, end_right_gravity = false })
+      backward_targets[id] = r.backward or nil
+      local t = target_here({ r.srow, r.scol })
       list[#list + 1] = { t, i == primary }
     end
   end

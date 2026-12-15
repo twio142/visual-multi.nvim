@@ -223,6 +223,18 @@ describe('extend mode edits', function()
     c:expect_lines({ 'X X' })
   end)
 
+  it('c changes every selection after the primary moved (n, [)', function()
+    for _, keys in ipairs({ { '<C-n>', 'n', 'n' }, { '<C-n>', 'n', 'n', '[' }, { '<C-n>', 'n', 'n', '[', '[' } }) do
+      local c = H.child()
+      c:buf({ 'foo foo foo' }, { 1, 0 })
+      for _, k in ipairs(keys) do
+        c:type(k)
+      end
+      c:type('cX<Esc>')
+      c:expect_lines({ 'X X X' })
+    end
+  end)
+
   it('d deletes every selection', function()
     local c = H.child()
     c:buf({ 'foo bar foo' }, { 1, 0 })
