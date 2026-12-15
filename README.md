@@ -1,133 +1,80 @@
 ## vim-visual-multi
 
-It's called ___vim-visual-multi___ in analogy with _visual-block_, but the plugin works mostly from normal mode.
+Multiple cursors and selections for Neovim. Version 2 is written in Lua on top of Neovim's native multicursor: native code stores the cursors, replays commands at every cursor, and handles Insert mode, registers, undo and the display. vim-visual-multi adds the ways to create and shape regions, searching with patterns, and commands that act on all regions at once.
+
+Requires **Neovim 0.13+**. Vim is not supported by v2 (see [Keeping v1](#keeping-v1)).
 
 Basic usage:
 
 - select words with <kbd>Ctrl-N</kbd> (like `Ctrl-d` in Sublime Text/VS Code)
 - create cursors vertically with <kbd>Ctrl-Down</kbd>/<kbd>Ctrl-Up</kbd>
-- select one character at a time with <kbd>Shift-Arrows</kbd>
-- press <kbd>n</kbd>/<kbd>N</kbd> to get next/previous occurrence
-- press <kbd>[</kbd>/<kbd>]</kbd> to select next/previous cursor
-- press <kbd>q</kbd> to skip current and get next occurrence
-- press <kbd>Q</kbd> to remove current cursor/selection
-- start insert mode with <kbd>i</kbd>,<kbd>a</kbd>,<kbd>I</kbd>,<kbd>A</kbd>
+- press <kbd>n</kbd>/<kbd>N</kbd> to get the next/previous occurrence
+- press <kbd>]</kbd>/<kbd>[</kbd> to go to the next/previous region
+- press <kbd>q</kbd> to skip the current occurrence and get the next one
+- press <kbd>Q</kbd> to remove the current cursor/selection
+- press <kbd>v</kbd> to switch between cursor mode and extend mode
+- press <kbd>Esc</kbd> to end
 
-Two main modes:
+Two modes:
 
-- in _cursor mode_ commands work as they would in normal mode
-- in _extend mode_ commands work as they would in visual mode
-- press <kbd>Tab</kbd> to switch between «cursor» and «extend» mode
+- in _cursor mode_ (Normal mode) commands work as they would in Normal mode, at every cursor
+- in _extend mode_ (Visual mode) commands work as they would in Visual mode, on every selection
 
-Most vim commands work as expected (motions, <kbd>r</kbd> to replace characters, <kbd>~</kbd> to change case, etc). Additionally you can:
+Everything native works at every cursor: motions, operators (including those of other plugins), `.`, Insert mode with completion, undo. Additionally you can:
 
-- run macros/ex/normal commands at cursors
+- run macros, Ex and Normal commands at every region
 - align cursors
-- transpose selections
-- add patterns with regex, or from visual mode
-
-And more... of course, you can enter insert mode and autocomplete will work.
-
+- transpose, rotate, sort and number regions
+- convert case (`snake_case`, `camelCase`, ...)
+- add patterns with regex, or from Visual mode
+- filter regions by pattern
 
 ### Installation
 
-With vim-plug:
+With [lazy.nvim](https://github.com/folke/lazy.nvim):
 
-    Plug 'mg979/vim-visual-multi', {'branch': 'master'}
-    
-With Vim 8+:
+```lua
+{
+  'twio142/vim-visual-multi',
+  init = function() vim.g.loaded_visual_multi = 1 end, -- keep v1 from loading
+  config = function()
+    require('visual-multi').setup({
+      -- options, see :help visual-multi-options
+    })
+  end,
+}
+```
 
-    mkdir -p ~/.vim/pack/plugins/start && git clone https://github.com/mg979/vim-visual-multi ~/.vim/pack/plugins/start/vim-visual-multi
+v2 does nothing until `setup()` is called. Do not give lazy.nvim `keys` for this plugin: its lazy-load stubs replace the plugin's keymaps.
 
+Configuration is the `setup()` table; `g:VM_*` variables are not read. For example:
+
+```lua
+require('visual-multi').setup({
+  leader = [[\\]],                         -- the default: two backslashes
+  maps = { select_operator = 'gs' },       -- change a key by action name
+  silent_exit = true,
+})
+```
+
+Every keymap calls a Lua action, so you can also map them yourself:
+
+```lua
+vim.keymap.set('n', '<M-n>', require('visual-multi').actions.find_under)
+```
+
+For a statusline, `require('visual-multi').status()` returns the mode, the number of regions, the index of the current one, the patterns, and more.
 
 ### Documentation
 
     :help visual-multi
 
-For some specific topic it's often:
+Moving from v1: `:help visual-multi-migration` lists the option and mapping names and what was dropped.
 
-    :help vm-some-topic
+### Keeping v1
 
-### Tutorial
+The Vimscript plugin (v1) is still in the repository and works with Vim 8+ and older Neovim. It loads unless `g:loaded_visual_multi` is set, and reads its `g:VM_*` variables as before. To keep using it, do not call `setup()` and do not set `g:loaded_visual_multi`.
 
-To run the tutorial:
+To run the v1 tutorial:
 
     vim -Nu path/to/visual-multi/tutorialrc
-
-
-### [Wiki](https://github.com/mg979/vim-visual-multi/wiki)
-
-The wiki was the first documentation for the plugin, but many pictures are
-outdated and contain wrong mappings. Still, you can take a look.
-
-You could read at least the [Quick Start](https://github.com/mg979/vim-visual-multi/wiki/Quick-start).
-
--------
-Some (sometimes very old) random pics:
-
--------
-Insert mode with autocomplete, alignment (mappings in pic have changed, don't trust them)
-
-![Imgur](https://i.imgur.com/u5pPY5W.gif)
-
--------
-Undo/Redo edits and selections
-
-![Imgur](https://i.imgur.com/gwFfUxq.gif)
-
--------
-Alternate cursor/extend mode, motions (even %), reverse direction (as in visual mode) and extend from the back. At any time you can switch from extend to cursor mode and viceversa.
-
-![Imgur](https://i.imgur.com/ggQr1Ve.gif)
-
--------
-Select inside/around brackets/quotes/etc:
-
-![Imgur](https://i.imgur.com/GAXQLao.gif)
-
--------
-Select operator, here shown with 'wellle/targets.vim' plugin: sib, sia, saa + selection shift
-
-![Imgur](https://i.imgur.com/yM3Fele.gif)
-
--------
-Synched column transposition
-
-![Imgur](https://i.imgur.com/9JDaLBi.gif)
-
--------
-Unsynched transposition (cycle all regions, also in different lines)
-
-![Imgur](https://i.imgur.com/UQOCxyf.gif)
-
--------
-Shift regions left and right (M-S-\<\>)
-
-![Imgur](https://i.imgur.com/Q7EF8YI.gif)
-
-------
-Find words under cursor, add new words (patterns stack), navigate regions, skip them, add regions with regex.
-
-![Imgur](https://i.imgur.com/zWtelNO.gif)
-
--------
-Normal/Visual/Ex commands at cursors
-
-![Imgur](https://i.imgur.com/5aiQscj.gif)
-
--------
-Macros. Shorter lines are skipped when adding cursors vertically.
-
-![Imgur](https://i.imgur.com/3IsZzF3.gif)
-
--------
-Some editing functions: yank, delete, paste from register, paste block from yanked regions
-
-![Imgur](https://i.imgur.com/0jRkVdp.gif)
-
-----------------------------------------
-
-Case conversion
-
-![Imgur](https://i.imgur.com/W6EP0dy.gif)
-
