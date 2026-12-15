@@ -111,7 +111,7 @@ local function last_start(text, ecol)
   return ecol - 1 + vim.str_utf_start(text, ecol)
 end
 
---- g/ (v1's Slash Search): reads a pattern (opts.pattern); every cursor moves (every selection
+--- / in a session (v1's Slash Search, on g/): reads a pattern (opts.pattern); every cursor moves (every selection
 --- extends) to the next match on its own line. Regions on lines without one stay where they
 --- are. Sets the search register and history like /.
 function M.slash_search(opts)

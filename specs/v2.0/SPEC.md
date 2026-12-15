@@ -138,7 +138,7 @@ Shared keys. Extend mode is Visual mode, so session commands are also mapped in 
 | `remove_every_n_regions` | `\\R` | `[count]`, default 2 |
 | `select_operator` | `s` | `s{textobj}` reshapes every region |
 | `find_operator` | `m` | `m{textobj}` selects every pattern match inside |
-| `slash_search` | `g/` | Prompts for a pattern (`/`); every cursor moves (every selection extends) to the next match on its own line. Regions on lines without one stay. Sets `@/` |
+| `slash_search` | `/` | Prompts for a pattern (`/`); every cursor moves (every selection extends) to the next match on its own line. Regions on lines without one stay. Sets `@/` |
 | `find_char` / `find_char_back` / `till_char` / `till_char_back` | `f` / `F` / `t` / `T` | Read a character; every cursor moves (every selection extends) to the `[count]`th match on its own line. Lines without one keep their region, also when the primary's line has none (native `f` would then move no cursor). Sets the last character search, so `;` and `,` repeat it natively |
 | `goto_regex_remove` | `\\G` | Reads `[count]` chars; moves each region to the next match on its own line and removes the regions without one |
 | `case_setting` | `\\c` | Cycles smart, sensitive, ignore |
@@ -337,6 +337,7 @@ Behaviour that intentionally differs from the Vimscript plugin. Each is covered 
 | Case Conversion Menu (`\\C` echoes a menu, then reads a key) | One keymap per conversion (`\\Cu`, `\\CU`, ...) with a `desc`, no menu |
 | Case Setting changes `'ignorecase'`/`'smartcase'` globally | Case Setting changes only the session's setting |
 | Goto Regex and Align Char echo `Find regex [n chars] >` | They read keys silently |
+| Slash Search is on `g/`; `/` in a session is the native search | Slash Search is on `/`; native `/` is not available during a session |
 | A VM key with a buffer-local mapping already on it is not mapped (unless in `g:VM_force_maps`), with a warning | VM's key is active during the session; the buffer mapping is restored when it ends. `force_maps` is not needed |
 | Run Ex (`\\x`) stops at the first line where the command fails (e.g. `:s` finding nothing) | It runs at every line; the error shows only when every line failed |
 

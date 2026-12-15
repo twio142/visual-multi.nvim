@@ -58,7 +58,7 @@ M.list = {
   S('remove_every_n_regions', '<leader>R', 'Remove every n regions'),
   S('select_operator', 's', 'Select text object at every region'),
   S('find_operator', 'm', 'Find matches in text object'),
-  S('slash_search', 'g/', 'Search on each region\'s line'),
+  S('slash_search', '/', 'Search on each region\'s line'),
   S('find_char', 'f', 'Find character on each line'),
   S('find_char_back', 'F', 'Find character backward on each line'),
   S('till_char', 't', 'Till character on each line'),
@@ -97,7 +97,7 @@ M.list = {
   S('move_left', '<M-S-Left>', 'Move regions left', 'extend'),
   S('move_right', '<M-S-Right>', 'Move regions right', 'extend'),
   S('replace_pattern', 'R', 'Replace pattern in regions', 'extend'),
-  -- An expression mapping returning 'c', like g/.
+  -- An expression mapping returning 'c', so native multicursor replays the whole change.
   vim.tbl_extend('force', S('smart_case_change', 'gc', 'Smart case change', 'extend'), { expr = true }),
   S('insert_line_start', 'I', 'Insert at line start', 'extend'),
   S('insert_line_end', 'A', 'Insert at line end', 'extend'),
