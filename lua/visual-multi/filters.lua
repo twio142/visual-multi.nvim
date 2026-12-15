@@ -475,18 +475,16 @@ end
 
 --- :[range]VMSearch[!] [pattern]
 function M.vm_search(ev)
+  require('visual-multi.commands.tools').with_regions(ev, function(s, list)
+    M.vm_search_in(ev, s, list)
+  end, true)
+end
+
+--- :VMSearch with the regions before `:` was typed (`s` nil without a session).
+function M.vm_search_in(ev, s, list)
   local pat = ev.args ~= '' and ev.args or vim.fn.getreg('/')
   if pat == '' then
     return util.warn('no search pattern')
-  end
-  local s = session.get()
-  local list = {}
-  if s then
-    if s.left_visual then
-      list = vim.deepcopy(s.left_visual.ranges)
-    else
-      list = regions.read()
-    end
   end
   s = s or search.ensure()
   if not s then

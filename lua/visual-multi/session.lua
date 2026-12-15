@@ -337,6 +337,11 @@ api.nvim_create_autocmd('ModeChanged', {
     if s and is_visual(from) and (to == 'n' or to:sub(1, 1) == 'c') then
       s.left_visual = s.extend
     end
+    -- Whether the command line was entered from extend mode: the :VM* commands then read
+    -- each selection from the '< and '> marks at every cursor the command is replayed at.
+    if s and to:sub(1, 1) == 'c' and from:sub(1, 1) ~= 'c' then
+      s.ex_visual = is_visual(from)
+    end
     -- Single Region mode: entering extend mode parks the other selections, once every cursor
     -- has entered Visual mode (the cascade runs before scheduled callbacks).
     if s and s.single and not s.parked_sel and is_visual(to) and not util.cascading() and not busy[buf] then

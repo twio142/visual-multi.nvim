@@ -48,6 +48,7 @@ local function text_of(r)
   end
   return text
 end
+M.text_of = text_of
 
 local function sort(list)
   table.sort(list, function(a, b)
