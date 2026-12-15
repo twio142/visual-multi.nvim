@@ -150,11 +150,11 @@ function M.visual_cursors()
 end
 
 --- Add Cursor By Motion: a cursor here, and the primary moves by the typed motion.
-function M.add_cursor_by_motion()
+function M.add_cursor_by_motion(opts)
   if util.cascading() then
     return
   end
-  local motion = require('visual-multi.regions').read_motion()
+  local motion = opts and opts.motion or require('visual-multi.regions').read_motion()
   if not motion then
     return
   end

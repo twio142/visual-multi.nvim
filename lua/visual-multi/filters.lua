@@ -333,11 +333,11 @@ function M.merge_regions()
 end
 
 --- s{textobj}: reshapes every region to the text object (native, at every cursor).
-function M.select_operator()
+function M.select_operator(opts)
   if util.cascading() or not session.get() then
     return
   end
-  local obj = regions.read_motion()
+  local obj = opts and opts.textobj or regions.read_motion()
   if not obj then
     return
   end
@@ -360,7 +360,7 @@ local function object_area(obj)
 end
 
 --- m{textobj}: selects every pattern match inside the text object at the primary.
-function M.find_operator()
+function M.find_operator(opts)
   if util.cascading() then
     return
   end
@@ -368,7 +368,7 @@ function M.find_operator()
   if not s then
     return
   end
-  local obj = regions.read_motion()
+  local obj = opts and opts.textobj or regions.read_motion()
   if not obj then
     return
   end
