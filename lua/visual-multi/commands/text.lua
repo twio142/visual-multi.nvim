@@ -225,6 +225,9 @@ local function write_texts(list, index, texts, extend)
     edits[i] = e
   end
   local out = M.replace(edits)
+  for i, r in ipairs(out) do
+    r.backward = list[i].backward
+  end
   reselect(out, index, nil, extend)
 end
 M.write_texts = write_texts

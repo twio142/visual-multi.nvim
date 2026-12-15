@@ -32,8 +32,15 @@ local function marked_selection(primary)
   else
     ecol = b[3] - 1 + regions.charlen(erow, b[3] - 1)
   end
-  local cur = api.nvim_win_get_cursor(0)
-  local backward = cur[1] == srow and cur[2] == scol and not (srow == erow and ecol - scol <= regions.charlen(srow, scol))
+  -- Leaving Visual mode for `:` puts the cursor at the start and the marks are ordered, so
+  -- the direction comes from gv, which selects again with the head where it was.
+  local head
+  session.busy(api.nvim_get_current_buf(), function()
+    vim.cmd('normal! gv')
+    head = api.nvim_win_get_cursor(0)
+    util.exit_visual()
+  end)
+  local backward = head[1] == srow and head[2] == scol and not (srow == erow and ecol - scol <= regions.charlen(srow, scol))
   return { srow = srow, scol = scol, erow = erow, ecol = ecol, backward = backward, primary = primary }
 end
 
