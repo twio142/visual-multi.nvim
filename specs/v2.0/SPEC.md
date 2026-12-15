@@ -138,7 +138,7 @@ Shared keys. Extend mode is Visual mode, so session commands are also mapped in 
 | `remove_every_n_regions` | `\\R` | `[count]`, default 2 |
 | `select_operator` | `s` | `s{textobj}` reshapes every region |
 | `find_operator` | `m` | `m{textobj}` selects every pattern match inside |
-| `slash_search` | `g/` | `/` at every region |
+| `slash_search` | `g/` | Prompts for a pattern (`/`); every cursor moves (every selection extends) to the next match on its own line. Regions on lines without one stay. Sets `@/` |
 | `find_char` / `find_char_back` / `till_char` / `till_char_back` | `f` / `F` / `t` / `T` | Read a character; every cursor moves (every selection extends) to the `[count]`th match on its own line. Lines without one keep their region, also when the primary's line has none (native `f` would then move no cursor). Sets the last character search, so `;` and `,` repeat it natively |
 | `goto_regex_remove` | `\\G` | Reads `[count]` chars; moves each region to the next match on its own line and removes the regions without one |
 | `case_setting` | `\\c` | Cycles smart, sensitive, ignore |

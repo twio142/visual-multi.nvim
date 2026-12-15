@@ -103,16 +103,55 @@ function M.visual_find()
   select_in(visual_area(), pat)
 end
 
---- g/ : / at every region (native search moves every cursor). From the keymap (opts.expr)
---- it returns the keys, at every cursor; called from Lua it feeds them.
-function M.slash_search(opts)
-  if opts and opts.expr then
-    return '/'
+--- Start byte of the character that ends at exclusive end `ecol` on `text`.
+local function last_start(text, ecol)
+  if ecol <= 0 then
+    return 0
   end
-  if util.cascading() then
+  return ecol - 1 + vim.str_utf_start(text, ecol)
+end
+
+--- g/ (v1's Slash Search): reads a pattern (opts.pattern); every cursor moves (every selection
+--- extends) to the next match on its own line. Regions on lines without one stay where they
+--- are. Sets the search register and history like /.
+function M.slash_search(opts)
+  if util.cascading() or not session.get() then
     return
   end
-  util.feed('/')
+  search.ask_pattern(opts, '/', function(pat, state)
+    vim.fn.setreg('/', pat)
+    vim.fn.histadd('/', pat)
+    local out = {}
+    for _, r in ipairs(state.list) do
+      local head, anchor
+      if state.extend then
+        local last = { r.erow, last_start(line(r.erow), r.ecol) }
+        if r.backward then
+          head, anchor = { r.srow, r.scol }, last
+        else
+          head, anchor = last, { r.srow, r.scol }
+        end
+      else
+        head = { r.srow, r.scol }
+      end
+      local m = vim.fn.matchstrpos(line(head[1]), pat, head[2] + regions.charlen(head[1], head[2]))
+      if m[2] < 0 then
+        out[#out + 1] = r
+      elseif not state.extend then
+        out[#out + 1] = { srow = head[1], scol = m[2], erow = head[1], ecol = m[2] }
+      else
+        local new = { head[1], m[2] }
+        local a, b = anchor, new
+        local backward = util.before(new, anchor)
+        if backward then
+          a, b = new, anchor
+        end
+        out[#out + 1] = { srow = a[1], scol = a[2], erow = b[1], ecol = b[2] + regions.charlen(b[1], b[2]), backward = backward }
+      end
+    end
+    regions.apply(out, state.index, false, state.extend)
+    return true
+  end)
 end
 
 --- Reads [count] characters; nil when cancelled.
@@ -160,14 +199,6 @@ function M.goto_regex(remove, opts)
   end
   table.sort(out, function(a, b) return util.before({ a.srow, a.scol }, { b.srow, b.scol }) end)
   regions.apply(out, math.max(primary, 1), true)
-end
-
---- Start byte of the character that ends at exclusive end `ecol` on `text`.
-local function last_start(text, ecol)
-  if ecol <= 0 then
-    return 0
-  end
-  return ecol - 1 + vim.str_utf_start(text, ecol)
 end
 
 --- f / F / t / T in a session: every cursor moves (every selection extends) to the

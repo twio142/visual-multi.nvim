@@ -245,6 +245,27 @@ describe('Regex search', function()
     c:type('<C-Down>g/b<CR>')
     c:expect_cursors({ { 1, 4 }, { 2, 4 } })
   end)
+
+  -- Typed one key at a time, like a user does; the cursors' lines differ.
+  it('g/ searches only each cursor\'s own line; cursors on lines without a match stay', function()
+    local c = H.child()
+    c:buf({ 'xx a, b', 'xx c d', 'xx e, f, g' }, { 1, 2 })
+    c:type('2<C-Down>')
+    for _, k in ipairs({ 'g/', ',', '<Space>', '<CR>' }) do
+      c:type(k)
+    end
+    c:expect_cursors({ { 1, 4 }, { 2, 2 }, { 3, 4 } })
+    H.eq(c:lua('return vim.fn.getreg("/")'), ', ')
+  end)
+
+  it('g/ in extend mode extends every selection to the match on its line', function()
+    local c = H.child()
+    c:buf({ 'foo = 1', 'foo = 22' }, { 1, 0 })
+    c:type('<C-n>n')
+    c:type('g/')
+    c:type('=<CR>')
+    c:expect_regions({ { 1, 0, 'foo =' }, { 2, 0, 'foo =' } })
+  end)
 end)
 
 describe('Search options', function()

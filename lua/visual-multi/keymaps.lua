@@ -58,9 +58,7 @@ M.list = {
   S('remove_every_n_regions', '<leader>R', 'Remove every n regions'),
   S('select_operator', 's', 'Select text object at every region'),
   S('find_operator', 'm', 'Find matches in text object'),
-  -- An expression mapping returning '/', so native multicursor replays the whole search
-  -- (with the typed pattern) at every cursor.
-  vim.tbl_extend('force', S('slash_search', 'g/', 'Search at every region'), { expr = true }),
+  S('slash_search', 'g/', 'Search on each region\'s line'),
   S('find_char', 'f', 'Find character on each line'),
   S('find_char_back', 'F', 'Find character backward on each line'),
   S('till_char', 't', 'Till character on each line'),
