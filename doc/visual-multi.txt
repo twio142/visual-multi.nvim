@@ -1,871 +1,681 @@
-*visual-multi.txt*    Version 0.3.0    Last change: June 11 2019
-
-VISUAL-MULTI - TABLE OF CONTENTS                                 *visual-multi*
-===============================================================================
-
-Requirements                                             |vm-requirements|
-Introduction                                             |vm-introduction|
-Quick reference                                          |vm-quick-reference|
-Modes                                                    |vm-modes|
-Regions and patterns                                     |vm-regions|
-Mappings                                                 |vm-mappings|
-Run ... at cursors                                       |vm-run-at-cursors|
-Commands                                                 |vm-commands|
-Registers                                                |vm-registers|
-Other features                                           |vm-other|
-Single region mode                                       |vm-single-mode|
-Credits                                                  |vm-credits|
-License                                                  |vm-license|
-
-Additional help:
-
-Settings                                       |vm-settings|
-Mappings reference                             |vm-mappings-all|
-Frequently asked questions                     |vm-faq|
-Troubleshooting                                |vm-troubleshooting|
-Additional Ex commands                         |vm-ex-commands|
-
-
-
-REQUIREMENTS                                                  *vm-requirements*
-===============================================================================
-
-Vim 8/Neovim is required.
-
-Here for troubles? Go to |vm-faq| or |vm-troubleshooting|.
-
-
-
-
-
-INTRODUCTION                                                  *vm-introduction*
-===============================================================================
-
-Visual-Multi (VM in short) is a multiple selections/cursors plugin.
-
-Rather than imitating other multiple cursors implementations, as they can be
-seen in other editors, it tries to be faithful to Vim's modal editing, and take
-advantage from it.
-
-Somebody questions the usefulness of such a plugin in Vim, since Vim has
-features that can make up for it, namely: powerful macros, visual block, |gn|
-text object, |:global| command and more.
-
-Still I think that multiple selections cover a middle ground for which macros
-and other methods are a bit cumbersome, or you just want some visual feedback
-on what you're doing.
-
-I think of them as an evolution of visual block, so if you think visual block
-has its usefulness and its place in Vim, why should it be different for
-multiple selections?
-
-
-
-
-
-QUICK REFERENCE                                            *vm-quick-reference*
-===============================================================================
-
-
-Find Word                    <C-n>                        |vm-find-word|
-Next/Previous/Skip           n / N / q                    |vm-find-next|
-Remove Region                Q                            |vm-remove-region|
-Add Cursors Down/Up          <C-Down> / <C-Up>            |vm-add-cursors|
-Add Cursor at Position       \\\                          |vm-add-cursor|
-Select Right/Left            <S-Right>, <S-Left>          |vm-shift-select|
-Select All Words             \\A                          |vm-select-all|
-Slash motion                 g/                           |vm-slash|
-Find with Regex              \\/                          |vm-regex-search|
-Reselect Last                \\gS                         |vm-reselect-last|
-Toggle Mappings              \\<Space>                    |vm-mappings-toggle|
-Select Operator              s                            |vm-select-operator|
-Find Operator                m                            |vm-find-operator|
-Alignment                    \\a                          |vm-align|
-Transposition                \\t                          |vm-transpose|
-
-Note: `\\` you see here is the |g:VM_leader|, that can be changed.
-
-Note: some mappings in this list are <buffer> mappings, that is, they are
-available only after VM has started. |vm-mappings-buffer|
-
-Note: you don't need to learn all, or even most commands. If you want to keep
-things simple, commands listed here should be enough.
-
-
-
-
-
-MODES                                                                *vm-modes*
-===============================================================================
-
-There are two main modes VM can work in, |cursor-mode| and |extend-mode|.
-They roughly correspond to |normal-mode| and |visual-mode|.
-
-At any time you can switch between them with the <Tab> key.
-
-
--------------------------------------------------------------  *vm-cursor-mode*
-
-In |cursor-mode| commands expect a motion, so if you type `c`, it will have to
-be followed by the text object you want to change. Supported commands:
-
-    operators   see |vm-operators|
-    motions     see |vm-motions|
-    |           set column for all cursors (to current column or [count])
-    r           replace single character
-    R           enter |vm-replace-mode|
-    ~           change case of single character
-    &           repeat last substitution
-    <C-A>       increase numbers
-    <C-X>       decrease numbers
-    g<C-A>      progressively increase numbers (like |v_g_CTRL-A|)
-    g<C-X>      progressively decrease numbers (like |v_g_CTRL-X|)
-
-You can enter |insert-mode| with `i`, `I`, `a`, `A`, and only from cursor mode
-also with `o` and `O`.
-
-Also see |vm-motions| for supported motions in VM (some with differences).
-
-
--------------------------------------------------------------  *vm-extend-mode*
-
-In |extend-mode|, it's like having multiple visual selections: motions will
-extend them, and change/yank/delete commands won't wait for a motion, just like
-in visual mode. Even the key |o| works as in visual mode, inverting the anchor
-of the selections.
-
-Some commands are specific to |extend-mode|, such as:
-
-    S       |vim-surround| is required
-    R       replace pattern in regions
-    \\s     split regions by pattern
-    \\e     transform regions text with vim expression
-
-Some commands enforce |cursor-mode| when run from |extend-mode|, such as:
-
-    <C-A>   increase numbers
-    <C-X>   decrease numbers
-
-Others can use a different mapping:
-
-    gu/gU   change case (instead of vim default u/U)
-
-Differently from |cursor-mode|, the `o` and `O` mappings are used to invert the
-facing of the selected regions, and not to start insert mode.
-
-More specific commands will be covered further on.
-
-
------------------------------------------------------------------  *vm-motions*
-
-Most basic vim motions (including |%|) are supported in VM. They behave
-differently from other commands because their result is dependent on the mode:
-in `cursor mode` they will move cursors, in `extend mode` they extend
-selections.
-
-Also keep in mind that all motions are restricted by default to the current
-line, that is, they cannot cross line boundaries unless |multiline-mode| is
-enabled.
-
-Finally, some |object-motions| and |various-motions| require |multiline-mode|,
-and some are aliased to avoid conflict with VM mappings:
-
-   vim    VM~
-    /     g/      to next match (for all regions)
-    (     (       [count] sentences backward
-    )     )       [count] sentences forward
-    {     {       [count] paragraphs backward
-    }     }       [count] paragraphs forward
-    [(    g(      go to [count] previous unmatched '('
-    [{    g{      go to [count] previous unmatched '{'
-    ])    g)      go to [count] next unmatched ')'
-    ]}    g}      go to [count] next unmatched '}'
-
-
----------------------------------------------------------------  *vm-operators*
-
-VM supports several operators by default:
-
-  y/d/c       yank/delete/change
-  gu/gU       change case
-
-VM uses its own registers, that are lists of strings, one element for each
-region that is yanked/deleted. You can read more about them in the
-|vm-registers| section.
-
-There is also built-in support for:
-
-    |vim-surround|      example: `ysiw(` to enclose in parentheses
-    |vim-abolish|       example: `cr_` to change current word to snake case
-
-Other operators can be used, but you have to define them.
-See |g:VM_user_operators|.
-
-
--------------------------------------------------------------  *vm-insert-mode*
-
-You'll probably want to enter insert mode in VM. There are several things you
-should be aware of:
-
-* don't expect snippets, or complex interactions with other plugins, to work
-* autocomplete, abbreviations and <C-R> work normally
-* <C-W> works, but by default is limited to the current line
-* <C-U> works normally (for all cursors)
-* <CR> will respect indentation, but not comments
-* code autoreindentation is disabled
-
-Some settings are temporarily disabled to prevent trouble:
-
-    'indentkeys', 'cinkeys', 'softtabstop', 'textwidth'
-
-Some keys have a special behaviour (different from vim):
-
-    <C-^>   go to start of line (at indent level)
-    <C-F>   one character forward
-    <C-B>   one character backward
-    <C-D>   same as <Del>
-    <C-V>   can paste the contents of VM unnamed register
-
-NOTE: Some mappings that you may have (<C-H> for <BS> etc.) will NOT work,
-and they will probably break your text. For some of them there may be
-solutions, for others not. See |vm-faq-remap|.
-
-NOTE: Since <C-V> is remapped, you should use <C-Q> to insert special
-characters.
-
-NOTE: insert mode related options:
-  |g:VM_insert_special_keys|
-  |g:VM_use_first_cursor_in_line|
-
-
-------------------------------------------------------------  *vm-replace-mode*
-
-|Replace-mode| is partially implemented in VM. It can be started in two ways:
-
-- from cursor mode, by pressing |R|.
-- from insert mode, by pressing <Insert> (toggle).
-
-The main limitation is that only one region per line is allowed, so if you have
-more regions in the same line, they will be collapsed first.
-
-<BS> only works inside the same lines.
-Keys other than <Left> and <Right> don't work.
-
-
--------------------------------------------------------------  *vm-visual-mode*
-
-VM works entirely from normal/insert mode, so the name can be misleading. But
-this means that you can still use visual mode and VM has a set of mappings to
-work with it. You can among other things:
-
-- add words and patterns, select all occurrences of visual selection
-- subtract visual selection from VM regions
-- conversely, remove all regions that are not in the visual selection
-- find regex pattern in visual selection, etc
-
-See |vm-mappings-visual| for details.
-
-
------------------------------------------------------------  *vm-mouse-support*
-
-There is mouse support for some operations, but it is disabled by default.
-To enable it, see |g:VM_mouse_mappings|.
-
-Supported operations and default mappings:
-
-- add single cursors                <C-LeftMouse>
-- select a word (like <C-N>)        <C-RightMouse>
-- create column of cursors          <C-S-RightMouse>
-
-
-----------------------------------------------------------  *vm-multiline-mode*
-
-Maybe you noticed, in other editors with multiple cursors, how hard it is to
-actually control them. What are they good for, if then you have so little
-control over them?
-
-In VM, not only you have much finer control through motions, but, in both
-modes, cursors and selections are 'kept in line', that is, cursors cannot end
-up in a different line, and selections similarly.
-
-You may still want to do so, at times. You'll have to enable |multiline-mode|,
-for which the default mapping is `M`.
-
-Note that multiline mode must be enabled for some text objects motions, or they
-will fail. See |vm-motions|.
-
-
-
-
-
-
-REGIONS AND PATTERNS                                                *vm-regions*
-===============================================================================
-
-With the term 'region' I mean either a cursor or a selection. You can consider
-the cursor as a region with 0 width.
-
-Each region has (usually) an underlying pattern. When you select a word, you
-add a pattern. When you select something with regex, you also add a pattern,
-and they'll all be searched when you look for the next occurrence.
-You may add as many patterns as you wish.
-
-Sometimes regions are created without a pattern: for example when you add
-single cursors, or create a column of cursors, or when you start selecting with
-<Shift> + arrow keys.
-
-In all these cases, the pattern will be automatically added when possible, that
-is, when you are in extend mode and look for the next occurrence. A pattern
-will never be automatically added in cursor mode.
-
-
-
-
-
-MAPPINGS                                                          *vm-mappings*
-===============================================================================
-
-For a reference of all mappings, and instructions on how to change them,
-see |g:VM_maps|.
-
-VM mostly uses buffer mappings, except a handful of them that are always
-mapped. Buffer mappings are applied when VM starts, and removed when VM ends.
-It tries not to overwrite pre-existant buffer mappings, so rather than doing
-that, it warns you that a mapping could not be applied. This isn't true for
-insert mode mappings, that will overwrite existant buffer mappings. You'll
-still be warned if this happens.
-
-
-----------------------------------------------------------------  *g:VM_leader*
-
-Since there are a lot of new mappings, the chance for conflicts would be high,
-if you use plugins that use buffer mappings (common with |ftplugins|).
-VM uses its own leader to reduce this chance.
-Default is `\\` (two backslashes). If you want to change it, set (for example):
->
-    let g:VM_leader = '\'
+*visual-multi.txt*   Multiple cursors on Neovim's native multicursor     v2.0
+
+==============================================================================
+CONTENTS                                               *visual-multi-contents*
+
+  1. Introduction ............................... |visual-multi-intro|
+  2. Setup ...................................... |visual-multi-setup|
+  3. Options .................................... |visual-multi-options|
+  4. Sessions and modes ......................... |visual-multi-sessions|
+  5. Patterns ................................... |visual-multi-patterns|
+  6. Permanent keymaps .......................... |visual-multi-permanent|
+  7. Session keymaps ............................ |visual-multi-session-keys|
+  8. Insert mode keymaps ........................ |visual-multi-insert-keys|
+  9. Single Region mode ......................... |visual-multi-single-region|
+ 10. Prompts and messages ....................... |visual-multi-prompts|
+ 11. Ex commands ................................ |visual-multi-commands|
+ 12. Lua API .................................... |visual-multi-api|
+ 13. Highlights ................................. |visual-multi-highlights|
+ 14. Debug log .................................. |visual-multi-debug|
+ 15. Migrating from v1 .......................... |visual-multi-migration|
+ 16. Troubleshooting .......................... |visual-multi-troubleshooting|
+
+==============================================================================
+1. INTRODUCTION                                           *visual-multi-intro*
+
+vim-visual-multi (VM) gives Neovim multiple cursors and selections. Version 2
+is written in Lua on top of Neovim's native multicursor (Neovim 0.13+): native
+code stores the cursors, replays commands at every cursor, and handles Insert
+mode, registers, undo and the display. VM adds the ways to create and shape
+regions, searching with patterns, and commands that act on all regions at
+once.
+
+Terms:
+
+  Session        The time during which a buffer has VM cursors. Sessions are
+                 per buffer.
+  Primary        The real cursor. It is always one of the regions.
+  Region         A cursor (cursor mode) or a selection (extend mode).
+  Cursor mode    Normal mode during a session.
+  Extend mode    Visual mode (|v|, |V| or |CTRL-V|) during a session.
+  Pattern        A search pattern added by <C-n>, \\/, :VMSearch. |n| and |N|
+                 search for all patterns of the session.
+
+The default leader is two backslashes: `\\A` below means: backslash,
+backslash, A.
+
+Quick start:
+
+  <C-n>          select the word under the cursor; again (or |n|) for the
+                 next occurrence
+  <C-Down>       add a cursor on the line below (<C-Up>: above)
+  n / N          next / previous occurrence
+  q / Q          skip the current region / remove it
+  ] / [          go to the next / previous region
+  v              switch between cursor mode and extend mode
+  <Esc>          end the session
+
+Everything else is native: motions, operators, |.|, Insert mode, |u|.
+
+==============================================================================
+2. SETUP                                                  *visual-multi-setup*
+
+v2 does nothing until `setup()` is called. The repository still contains the
+Vimscript plugin (v1), which loads from `plugin/visual-multi.vim` unless
+`g:loaded_visual_multi` is set first. To use v2, set it before plugins load
+and call `setup()`:
+>lua
+    vim.g.loaded_visual_multi = 1
+    require('visual-multi').setup({})
 <
-When you see mappings with 2 backslashes, that's the VM leader, so the mappings
-will be different if you change it.
-
-See also |g:VM_leader-dict| if you want to use different leaders for global and
-buffer mappings.
-
-
----------------------------------------------------------------  *vm-find-word*
-Find Word ~
-
-  Default mapping: <C-n>
-
-  Selects the word under cursor. Can be run from normal mode (with word
-  boundaries, similarly as |*| would) or visual mode (without word boundaries).
-
-  From normal mode it accepts a [count], so that you can do 3<C-n> to select
-  the first 3 occurrences of the word under cursor.
-
-                                              *vm-find-next* *vm-remove-region*
-  After VM has started, you can also use the following mappings:
-    n            find next
-    N            find previous
-    q            skip and find next (or previous if searching backwards)
-    Q            remove current region and go to previous
-    ]            go to next
-    [            go to previous
-    <C-f>        go to next (by page)
-    <C-b>        go to previous (by page)
-
-  NOTE: <C-n> behaves both as `find next` if pressed on an existing region, or
-  `find word` otherwise, adding a new pattern.
-
-  NOTE: when you change direction of search, skipping a region will respect the
-  new direction.
-
-  NOTE: you can press <C-n> also in cursor mode: all words under cursors will
-  be selected, but in this case no patterns will be added. A new pattern is
-  only added when you press <C-n> on some text without any region.
-
-  NOTE: you can remap these keys. See also |vm-faq-remap|.
-
-
--------------------------------------------------------------  *vm-add-cursors*
-Add Cursors Down/Up ~
-
-  Default mapping: <C-Down> / <C-Up>
-
-  Used to create vertical columns of cursors. A cursor is only added if not
-  present in that position. Pressing the keys once will create two cursors, one
-  at the current position, one in the line above/below.
-  [count] increases this number. See also |g:VM_skip_shorter_lines|.
-
-
---------------------------------------------------------------  *vm-add-cursor*
-Add Cursor at Position ~
-
-  Default mapping: \\\
-
-  Creates a single cursor at the current position. If there is a cursor
-  already, the cursor is removed.
-
-
-------------------------------------------------------------  *vm-shift-select*
-Select Right/Left ~
-
-  Default mapping: <S-Right>, <S-Left>
-
-  If VM didn't start yet, it will start selecting left or right, otherwise it
-  will extend all regions. It always forces |extend-mode|.
-
-  After VM started, if you want to add a new region rather than extending
-  existing ones, you can press <M-Right> and <M-Left> (they won't work in all
-  vim versions).
-
-  NOTE: these commands don't create or add new patterns. This is convenient if,
-  for example, you start selecting a part of a word with <Shift> + arrows, then
-  press `find next` (<C-n> or ]): a pattern will be automatically added.
-
-
---------------------------------------------------------------  *vm-select-all*
-Select All Words ~
-
-  Default mapping: \\A
-
-  Selects all occurrences of a word. Works in both normal and visual mode.
-  Rules are the same as for <C-n>. Works from visual mode too.
-
-
--------------------------------------------------------------------  *vm-slash*
-Slash motion~
-
-  Default mapping: g/
-
-  Key `/` is not mapped by default, so that you can perform regular searches
-  for words to add. Instead, use `g/` if you want `/` to work on all regions.
-
-  Note that `n` and `N` can't be used to repeat the search, because they are
-  used to get the next VM match.
-
-
-------------------------------------------------------------  *vm-regex-search*
-Find with Regex ~
-
-  Default mapping: \\/
-
-  Enter a regex pattern as by / command. A selection will be created with that
-  pattern. Pressing `n/N` will then find the next occurrence of that pattern,
-  rather than the word under cursor.
-
-  If started from visual mode, it will select all occurrences of that pattern
-  in the visual selection.
-
-
----------------------------------------------------------  *vm-mappings-toggle*
-Toggle Mappings ~
-
-  Default mapping: \\<Space>
-
-Disable all <buffer> VM mappings, so that you can (for example) use regular
-motions to move somewhere else in the file, without affecting regions at all.
-
-<Esc> key is still mapped (to exit VM), as it is this function itself (to
-re-enable VM mappings).
-
-
----------------------------------------------------------  *vm-select-operator*
-Select Operator ~
-
-  Default mapping: s
-
-  Only after VM has started. It acts on all regions, reshaping the selections
-  on the given text object. Example: `si[` would select inside brackets.
-
-
------------------------------------------------------------  *vm-find-operator*
-Find Operator ~
-
-  Default mapping: m
-
-  Only after VM has started. 'm' as 'matches in text object': it finds the
-  current patterns in the given text object, creating selections.
-  Example: `mip` would find all patterns in the current paragraph.
-
-
-----------------------------------------------------------------  *vm-infoline*
-Show Infoline ~
-
-  Default mapping: \\l
-
-  The 'infoline' shows information about current regions and patterns and the
-  modes you're in. If the statusline works this will be redundant, but in case
-  it doesn't this can be of help. The symbols used between both are the same.
->
-    M+ / m- : whether mappings are enabled or not
-    V+ / v- : whether multiline mode is enabled or not
-    S+ / s- : whether single region mode is enabled or not
+With lazy.nvim:
+>lua
+    {
+      'twio142/vim-visual-multi',
+      init = function() vim.g.loaded_visual_multi = 1 end,
+      config = function() require('visual-multi').setup({}) end,
+    }
 <
-  After that: >
-    [n] : index of currently selected region
-    number of regions/cursors
-    current patterns
+Do not give lazy.nvim `keys` for this plugin: its lazy-load stubs replace VM's
+keymaps and are deleted once they fire.
 
+To keep using v1, do not call `setup()` and do not set
+`g:loaded_visual_multi`. v1 reads its `g:VM_*` variables as before; its help
+is in the git history before v2.
 
+Calling `setup()` again replaces the configuration and the keymaps.
 
+==============================================================================
+3. OPTIONS                                              *visual-multi-options*
 
-
-RUN ... AT CURSORS                                          *vm-run-at-cursors*
-===============================================================================
-
-You can enter any kind of normal/visual/ex command, and it will be repeated at
-each cursor. For example, to swap lines with regions with the lines below them:
->
-  \\z   normal ddp
+Defaults:
+>lua
+    require('visual-multi').setup({
+      leader = [[\\]],
+      default_mappings = true,
+      mouse_mappings = false,
+      maps = {},
+      custom_remaps = {},
+      custom_noremaps = {},
+      custom_motions = {},
+      case_setting = '',
+      silent_exit = false,
+      quit_after_leaving_insert_mode = false,
+      add_cursor_at_pos_no_mappings = false,
+      show_warnings = true,
+      skip_shorter_lines = true,
+      skip_empty_lines = false,
+      reselect_first = false,
+      single_mode_maps = true,
+      single_mode_auto_reset = true,
+      filesize_limit = 0,
+      debug = false,
+    })
 <
-With the dot command you can repeat:
+Unknown options, values of the wrong type, and unknown action names in `maps`
+produce a warning (|vim.notify()| at `WARN`).
 
-- the last edit done outside of VM (also edits done in |replace-mode|)
-- operations at cursors (`daw`, `ciw`, etc)
-- the last VM normal command (`x`, `X`, `~`, etc)
-- the last VM command as entered with `\\z`
+leader                                           *visual-multi-opt-leader*
+    The leader of VM's keymaps (two backslashes). A table sets it per kind of
+    keymap: `{ default = ..., visual = ..., buffer = ... }`: `default` for
+    permanent Normal mode keymaps, `visual` for permanent Visual mode
+    keymaps, `buffer` for session keymaps. Missing entries fall back to
+    `default`.
 
-Quick reference ~
+default_mappings                       *visual-multi-opt-default_mappings*
+    When false, no permanent keymap is made except <C-n>. Session keymaps are
+    not affected. Map the actions yourself, see |visual-multi-actions|.
 
-Dot        .       run |single-repeat|                          *vm-run-dot*
-Run        \\z     run |:normal| or |:visual| based on mode       *vm-run*
-Run Last   \\Z     repeat last run command                    *vm-run-last*
-Ex         \\x     run any ex command at cursors              *vm-run-ex*
-Macro      \\@     run a macro at cursors                     *vm-run-macro*
+mouse_mappings                           *visual-multi-opt-mouse_mappings*
+    Map <C-RightMouse> and <M-C-RightMouse> (|visual-multi-permanent|).
 
+maps                                               *visual-multi-opt-maps*
+    Changes keys by action name: `{ select_operator = 'gs' }`. `false` or ''
+    removes the keymap. The names are those of the keymap tables below.
 
+custom_remaps                             *visual-multi-opt-custom_remaps*
+    Session keys that run a VM key (recursively): `{ ['<C-p>'] = 'N' }`.
 
+custom_noremaps                         *visual-multi-opt-custom_noremaps*
+    Session keys that run Normal mode keys at every cursor, without
+    mappings: `{ ['=='] = '==' }`.
 
+custom_motions                           *visual-multi-opt-custom_motions*
+    Session keys remapped to motions in both modes: `{ h = 'l', l = 'h' }`.
 
+case_setting                               *visual-multi-opt-case_setting*
+    The case setting of a new session: 'smart', 'sensitive' or 'ignore'.
+    '' follows 'ignorecase' and 'smartcase'.
 
-COMMANDS                                                          *vm-commands*
-===============================================================================
+silent_exit                                 *visual-multi-opt-silent_exit*
+    Do not notify "Exited Visual-Multi." when a session ends.
 
-The commands that follow are placed somewhat in order of complexity (and
-arguably usefulness), so if you think as you go on reading, that something is
-'just too much', you can skip the rest.
+quit_after_leaving_insert_mode
+                         *visual-multi-opt-quit_after_leaving_insert_mode*
+    End the session when leaving Insert mode.
 
-Quick reference ~
+add_cursor_at_pos_no_mappings
+                          *visual-multi-opt-add_cursor_at_pos_no_mappings*
+    A session started by Add Cursor At Pos (`\\\`) installs no keymaps and
+    leaves 'follow' off, so the primary moves alone to place more cursors.
 
-Alignment                     \\a, \\<, \\>              |vm-align|
-Replace in regions            R                          |vm-replace-pattern|
-Subtract from regions         \\s                        |vm-subtract-pattern|
-Transposition                 \\t                        |vm-transpose|
-Duplication                   \\d                        |vm-duplicate|
-Shift Selections              <M-S-Arrows>               |vm-shifting|
-Case conversion               \\C                        |vm-case-conversion|
-Remove every n regions        \\R                        |vm-remove-every-n|
-Numbering                     \\n, \\N                   |vm-numbering|
-Filter regions                \\f                        |vm-filter|
-Transform with expression     \\e                        |vm-transform|
+show_warnings                             *visual-multi-opt-show_warnings*
+    Show warnings.
 
+skip_shorter_lines                   *visual-multi-opt-skip_shorter_lines*
+    <C-Down>/<C-Up> skip lines shorter than the cursor column.
 
+skip_empty_lines                       *visual-multi-opt-skip_empty_lines*
+    <C-Down>/<C-Up> skip empty lines.
 
--------------------------------------------------------------------  *vm-align*
-Alignment ~
+reselect_first                           *visual-multi-opt-reselect_first*
+    After a command that rebuilds the regions (filters, \\L, \\R, ...), the
+    first region becomes the primary instead of the last.
 
-  Default mappings: \\a, \\<, \\>
+single_mode_maps                       *visual-multi-opt-single_mode_maps*
+    Map <Tab>/<S-Tab> in Insert mode while in Single Region mode.
 
-  Alings all regions, by setting their minimum column to the highest of all.
-  If run from |extend-mode|, selections will be collapsed to cursors first, but
-  it will work anyway.
+single_mode_auto_reset           *visual-multi-opt-single_mode_auto_reset*
+    Turn Single Region mode off after leaving Insert mode, when <Tab> or
+    <S-Tab> was used.
 
-  There are three variants for this command:
+filesize_limit                           *visual-multi-opt-filesize_limit*
+    No session starts in a buffer larger than this many bytes. 0: no limit.
 
-  \\a   aligns by setting the minimum column to the highest of all regions
-  \\<   aligns by character, or [count] characters
-  \\>   aligns by regex pattern
+debug                                             *visual-multi-opt-debug*
+    Write a log of what VM does, see |visual-multi-debug|.
 
+==============================================================================
+4. SESSIONS AND MODES                                  *visual-multi-sessions*
 
----------------------------------------------------------  *vm-replace-pattern*
-Replace pattern in regions ~
+A session starts when a VM command creates the first extra cursor or
+selection in a buffer. It also starts when cursors appear natively (Q, zq,
+<C-LeftMouse>, gQ, the API).
 
-  Default mapping: R
+While a session runs:
+- 'follow' is on, so motions move every cursor. 'statusline' is never
+  touched; read |visual-multi-status()| instead.
+- VM's session keymaps are installed in the buffer. They always win: a
+  buffer-local mapping on the same key (from a plugin, an ftplugin,
+  which-key's prefix triggers) is covered and restored when the session
+  ends. |:VMDebug| lists the mappings the last session covered.
 
-  You'll be asked for a pattern to replace, then for its replacement, and the
-  substitution will take place in all selected regions, leaving unselected text
-  untouched.
+A session ends on <Esc>, or when the cursors disappear by other means
+(|CTRL-L|, |:edit!|, clearing the `nvim.multicursor` namespace). When it ends,
+'follow' and the covered mappings are restored and the regions are saved for
+Reselect Last (`\\gS`).
 
-  Only working in |extend-mode|. When |R| is pressed in |cursor-mode|, it will
-  start |vm-replace-mode| instead.
+Sessions are per buffer and survive switching buffers. Leaving a window in
+extend mode ends Visual mode there; coming back selects the same regions
+again, with the same primary.
 
+Cursor mode and extend mode                             *visual-multi-modes*
 
---------------------------------------------------------  *vm-subtract-pattern*
-Subtract pattern from regions ~
+- `v` switches mode. From cursor mode each cursor gets a one-character
+  selection; from extend mode each cursor lands at its selection head (the
+  moving end). Selection commands (<C-n>, Visual Add, ...) enter extend mode.
+- In cursor mode, motions move every cursor. In extend mode, motions extend
+  every selection, |o| flips them, and text objects (|iw|, |a(|, ...) reshape
+  them. Motions cross lines freely in both modes.
+- In a session, `:` in extend mode opens an empty command line (no `'<,'>`).
 
-  Default mapping: \\s
+==============================================================================
+5. PATTERNS                                            *visual-multi-patterns*
 
-  The entered pattern will be subtracted from regions, splitting them.
-  Only working in |extend-mode|.
+- <C-n> in Normal mode adds `\<word\>`; from Visual mode it adds the selected
+  text literally. `\\/` and |:VMSearch| add a pattern. <C-n> in cursor mode
+  selects the word under every cursor and adds no pattern.
+- |n| / |N| go to the next / previous match after the primary, wrapping around
+  the buffer. A match that is not a region yet is added; one that is becomes
+  the primary.
+- A region created without a pattern (Visual Add, <C-Down>, ...) gets one from
+  its text the first time |n| or |N| is used in extend mode.
+- Matches that are not selected are highlighted with |hl-Search|.
+- `\\c` cycles the session's case setting (smart, sensitive, ignore). It never
+  changes 'ignorecase' or 'smartcase'. `\\w` toggles whole-word matching.
 
+==============================================================================
+6. PERMANENT KEYMAPS                                  *visual-multi-permanent*
 
----------------------------------------------------------------  *vm-transpose*
-Transposition ~
+Mapped at all times. The first column is the action name, used in `maps` and
+in |visual-multi-actions|.
 
-  Default mapping: \\t
+  Action                Key                Mode ~
+  find_under            <C-n>              n   select the word under the
+                                               cursor
+  find_subword_under    <C-n>              x   select the selected text
+  select_all            \\A                n   select every occurrence of the
+                                               word
+  start_regex_search    \\/                n   prompt for a pattern, select
+                                               the next match
+  add_cursor_at_pos     \\\                n   add a cursor at the cursor
+  add_cursor_by_motion  (unbound)          n   add a cursor, move to
+                                               {motion}, add a cursor
+  add_cursor_down       <C-Down>           n   add a cursor below
+  add_cursor_up         <C-Up>             n   add a cursor above
+  reselect_last         \\gS               n   outside a session: the last
+                                               session's regions; in a cursor
+                                               mode session: the regions
+                                               before the last switch out of
+                                               extend mode
+  visual_all            \\A                x   select every occurrence of the
+                                               selected text
+  visual_regex          \\/                x   select the matches of a
+                                               pattern inside the selection
+  visual_find           \\f                x   select every occurrence of the
+                                               selected text in the selection
+  visual_cursors        \\c                x   a cursor on every selected
+                                               line (linewise: column 0;
+                                               blockwise: the block's left
+                                               column)
+  visual_add            \\a                x   add the selection as a region
+  mouse_word            <C-RightMouse>     n   select the clicked word
+  mouse_column          <M-C-RightMouse>   n   cursors in a column, up or
+                                               down to the clicked line
 
-  Swaps the contents of selections, cycling them if there are more than two.
-  If there is an equal number of selections in each line, swapping takes place
-  within the same line only.
+<C-LeftMouse> (toggle a cursor) is native. `mouse_word` and `mouse_column`
+need `mouse_mappings = true`.
 
-  Only working in |extend-mode|.
+In a session, `\\f`, `\\c`, `\\/` and `\\A` in extend mode are the session
+commands of the same keys (filter_regions, case_setting, start_regex_search,
+select_all); the permanent Visual commands run only outside a session.
 
+==============================================================================
+7. SESSION KEYMAPS                                 *visual-multi-session-keys*
 
----------------------------------------------------------------  *vm-duplicate*
-Duplication ~
+Buffer-local during a session, in cursor and extend mode unless noted.
 
-  Default mapping: \\d
+Basics ~
+  exit                  <Esc>          end the session
+  switch_mode           v              switch cursor / extend mode
+  toggle_single_region  \\<CR>         |visual-multi-single-region|
+  toggle_mappings       \\<Space>      remove all session keymaps except
+                                       <Esc> and itself; again to restore
+  command_line          :              extend mode: command line without the
+                                       visual range
 
-  Duplicates in place the contents of the selections, reselecting the original
-  ones. Only working in |extend-mode|.
+Finding and moving between regions ~
+  find_next             n              next match
+  find_prev             N              previous match
+  goto_next             ]              the next region becomes the primary
+  goto_prev             [              the previous region becomes the primary
+  skip_region           q              remove the current region, find the
+                                       next (or previous) match
+  remove_region         Q              remove the current region, go to the
+                                       previous one
+  remove_last_region    \\q            remove the last added region
+  remove_every_n_regions \\R           remove every [count]th region
+                                       (default 2)
+  select_cursor_down    <M-C-Down>     add a selection below the primary, same
+                                       width (from cursor mode, cursors become
+                                       one-character selections first)
+  select_cursor_up      <M-C-Up>       the same, above
 
+Searching on each region's line ~
+  slash_search          /              prompt for a pattern; every cursor
+                                       moves (every selection extends) to the
+                                       next match on its own line. Regions on
+                                       lines without one stay. Sets |@/|
+  find_char             f              read a character; every region goes to
+  find_char_back        F              the [count]th one on its own line, like
+  till_char             t              |f| |F| |t| |T|. Lines without one keep
+  till_char_back        T              their region. |;| and |,| repeat it
+  goto_regex_remove     \\G            read [count] characters; move each
+                                       region to the next match on its line,
+                                       remove regions without one
 
-----------------------------------------------------------------  *vm-shifting*
-Shift Selections ~
+Operators ~
+  select_operator       s              s{textobj}: reshape every region to the
+                                       text object
+  find_operator         m              m{textobj}: select every pattern match
+                                       inside the text object at the primary
 
-  Default mapping: <M-S-Right>, <M-S-Left>
+Patterns ~
+  case_setting          \\c            cycle smart, sensitive, ignore
+  toggle_whole_word     \\w            toggle \< \> around the patterns
 
-  Move the selections right or left, preserving the surroundings.
+Shaping regions ~
+  one_per_line          \\L            keep one region per line
+  filter_regions        \\f            keep the regions matching a pattern
+  merge_regions         \\m            merge overlapping regions
+  shrink                \\-            shrink every region by a character on
+  enlarge               \\+            each side / enlarge
+  split_regions         \\s            extend mode: split the selections at a
+                                       pattern
+  duplicate             \\d            extend mode: duplicate the selections
+  move_left             <M-S-Left>     extend mode: move the selected text
+  move_right            <M-S-Right>    left / right
 
+Editing ~
+  transpose             \\t            rotate the texts within each line when
+                                       every line has the same number (> 1) of
+                                       regions; otherwise over all regions
+  rotate                (unbound)      every region gets the next one's text
+  align                 \\a            cursor mode: align the cursors
+  align_char            \\<            cursor mode: align at [count] typed
+                                       characters
+  align_regex           \\>            cursor mode: align at a pattern
+  transform_regions     \\e            extend mode: replace each text with an
+                                       expression (%t text, %i index from 0,
+                                       %n index from 1, %N count)
+  numbers               \\N            prepend numbers (prompt:
+  numbers_append        \\n            start/step/separator) / append
+  zero_numbers          \\0N           the same, starting at 0
+  zero_numbers_append   \\0n
+  replace_pattern       R              extend mode: replace a pattern inside
+                                       the selections (cursor mode: native
+                                       |R|)
+  smart_case_change     gc             extend mode: change, keeping each
+                                       text's case (UPPER, Capitalized)
+  insert_line_start     I              extend mode: insert at the start /
+  insert_line_end       A              end of each region's line, once per
+                                       line
+  g_increase            g<C-a>         progressive increase, like |v_g_CTRL-A|
+  g_decrease            g<C-x>
+  alpha_increase        \\<C-a>        increase / decrease letters too
+  alpha_decrease        \\<C-x>        ('nrformats' with alpha)
 
----------------------------------------------------------  *vm-case-conversion*
-Case conversion ~
+Case conversion (each converts every selection, or the word under every
+cursor) ~
+  case_lower       \\Cu        lower case
+  case_upper       \\CU        UPPER CASE
+  case_capitalize  \\CC        Capitalize
+  case_title       \\Ct        Title Case
+  case_camel       \\Cc        camelCase
+  case_pascal      \\CP        PascalCase
+  case_snake       \\Cs        snake_case
+  case_snake_upper \\CS        SNAKE_UPPER
+  case_dash        \\C-        dash-case
+  case_dot         \\C.        dot.case
+  case_space       \\C<Space>  space case
 
-  Default mapping: \\C
+Running commands at every region ~
+  run                   \\z            a Normal command at every cursor, or a
+                                       Visual command on every selection
+  run_last              \\Z            the last one again
+  run_ex                \\x            an Ex command at each region's line
+                                       (once per line); an error shows only
+                                       when every line failed
+  run_last_ex           \\X            the last one again
+  run_macro             \\@            a register as a macro at every region
+  run_dot               \\.            |.| at every region
 
-  Menu for case conversion. If called when in cursor mode, it will be run on
-  inner words, and some methods won't work (eg. space case -> snake case).
+Everything else is native and runs at every cursor: |x| |X| |D| |Y| |J| |~|
+|&| |.| |CTRL-A| |CTRL-X| |a| |A| |i| |I| |o| |O| |c| |C| |d| |r| |gu| |gU|
+|y| |p| |P|, operators from plugins (surround, comment, ...), and all of
+Insert mode.
 
-  Letters in the prompt have the following meaning:
+==============================================================================
+8. INSERT MODE KEYMAPS                              *visual-multi-insert-keys*
 
-    u          lowercase
-    U          UPPERCASE
-    C          Captialize
-    t          Title Case
-    c          camelCase
-    P          PascalCase
-    s          snake_case
-    S          SNAKE_UPPERCASE
-    -          dash-case
-    .          dot.case
-    <space>    space case
+  insert_next           <Tab>          Single Region mode: go to the next
+                                       cursor
+  insert_prev           <S-Tab>        ... the previous cursor
+  insert_paste          <C-v>          paste the unnamed register at each
+                                       cursor
 
-  It reuses functions extracted from |vim-abolish|.
+==============================================================================
+9. SINGLE REGION MODE                            *visual-multi-single-region*
 
+`\\<CR>` toggles it.
 
-----------------------------------------------------------  *vm-remove-every-n*
-Remove every n regions ~
+- Cursor mode: motions move only the primary ('follow' is off); commands
+  still apply to every region.
+- Extend mode: the other selections are set aside (drawn with
+  MCursorVisual); motions and edits act on the current selection only,
+  and ] / [ move to the next / previous selection. Turning the mode off, or
+  switching to cursor mode, brings every selection back.
+- Insert mode (i, a, I, A): only the cursor you are on is edited; the others
+  stay where they are. <Tab> goes to the next cursor and enters Insert mode
+  there with the same key; <S-Tab> goes to the previous one. Leaving Insert
+  mode brings every cursor back. With `single_mode_auto_reset`, the mode also
+  turns off if <Tab> or <S-Tab> was used.
 
-  Default mapping: \\R
+==============================================================================
+10. PROMPTS AND MESSAGES                                *visual-multi-prompts*
 
-  Removes every `n` regions. Without [count] it will remove every other region,
-  with [count] 3 it will remove every third region, etc.
+- Prompts (Numbers, Transform Regions, Split Regions, Filter Regions, Align
+  Regex, Start Regex Search, Visual Regex, Replace Pattern, Run, Run Ex,
+  Slash Search) use |vim.ui.input()|, so they appear wherever your UI shows
+  inputs (snacks, dressing, ...). The command applies to the regions and mode
+  it started with. Cancelling does nothing.
+- Commands that read keys (Align Char and \\G read [count] characters,
+  s and m read a text object, Run Macro reads a register, f F t T read a
+  character) read them silently. <Esc> cancels.
+- VM shows no hints. |vim.notify()| is used only for warnings, errors and
+  "Exited Visual-Multi.". Session state is in |visual-multi-status()|.
 
+==============================================================================
+11. EX COMMANDS                                        *visual-multi-commands*
 
----------------------------------------------------------------  *vm-numbering*
-Numbering ~
+:[range]VMSearch[!] [pattern]                                      *:VMSearch*
+    Select the matches of [pattern] (default |@/|) in [range] (default the
+    current line), and add it to the session patterns. With ! select only the
+    next match. Starts a session if needed.
 
-  Default mapping: `\\n`, `\\N`
+:VMSort [expr]                                                       *:VMSort*
+    Sort the texts of the selections. [expr] is evaluated and passed to
+    |sort()| as {func}: `:VMSort 'N'` sorts numbers by value. Extend mode.
 
-  Appends or prepends numbers with an expression. Accepts [count].
-  Expression syntax is: >
-    start=[count]/step/separator
+:VMMassTranspose                                            *:VMMassTranspose*
+    Every selection gets the next distinct text: with two patterns, every
+    occurrence of one swaps with the other. Extend mode.
 
-<  For example, started with `\\N`: >
-    2/2/,<space>
-<  will generate:  >
-    2, text
-    4, text
-    ...
-<  If started with `\\n`, the result will be instead: >
-    text, 2
-    text, 4
-    ...
+:VMFilterRegions[!] [pattern]                               *:VMFilterRegions*
+    Keep the regions matching [pattern]; with ! those not matching. Without
+    [pattern] it asks for one.
+
+:VMQfix[!]                                                           *:VMQfix*
+    Fill the quickfix list with the lines that have regions; with ! one entry
+    per region with its position and text. Ends the session.
+
+:VMFilterLines                                                *:VMFilterLines*
+    Open a scratch buffer below with the lines that have regions. |:w| writes
+    the edited lines back and closes it. Ends the session.
+
+:VMRegionsToBuffer                                        *:VMRegionsToBuffer*
+    Open a scratch buffer below with the text of every selection, one per
+    line. |:w| writes them back, closes it, and selects the new texts in a new
+    session. Extend mode, selections within one line. Ends the session.
+
+:VMClear                                                            *:VMClear*
+    End the session and clear VM's highlights in the buffer.
+
+:VMDebug                                                            *:VMDebug*
+    List the buffer mappings the last session covered.
+
+:VMLog                                                                *:VMLog*
+    Open the debug log (needs `debug = true`).
+
+The scratch buffers write back only when the number of lines is unchanged.
+Every command except :VMSearch, :VMClear, :VMDebug and :VMLog needs a session.
+
+Typed in extend mode, a command acts on the selections as they were before
+`:`, and keeps extend mode when it keeps the session. Native multicursor runs
+an Ex command at every cursor; VM collects every selection from those runs and
+acts once they are done. So keys already queued after the command (by a
+mapping or a macro) run before it acts.
+
+When `:` comes from another mapping and inserts `'<,'>`, the commands accept
+and ignore it, except :VMSearch, where a range means a range.
+
+==============================================================================
+12. LUA API                                                 *visual-multi-api*
+>lua
+    local vm = require('visual-multi')
+    vm.setup(opts)
+    vm.is_active(buf)        -- boolean; buf defaults to the current buffer
+    vm.status(buf)           -- table, see below
+    vm.actions.<name>(opts)  -- see below
 <
+                                                       *visual-multi-status()*
+`status()` returns:
 
-------------------------------------------------------------------  *vm-filter*
-Filter regions ~
+  active     boolean
+  mode       'cursor', 'extend' or 'insert'
+  count      number of regions
+  index      index of the primary (1-based)
+  patterns   the session patterns, newest first
+  total      matches of the patterns in the buffer (0 without patterns)
+  regions    every region in buffer order: { lnum, col, end_lnum, end_col,
+             text }; lines 1-based, columns 0-based bytes, end exclusive; in
+             cursor mode the end equals the start and text is ''
+  single     Single Region mode
+  mappings   whether the session keymaps are on
+  case       'smart', 'sensitive' or 'ignore'
 
-  Default mapping: \\f
-
-  Filter (out) regions based on pattern or expression. After running this
-  command, regions that don't conform to your query will be removed.
-
-  By pressing <C-x>, you can cycle filtering method:  >
-
-  pattern:    remove regions that don't match the pattern
-  !pattern:   remove regions that match the pattern
-  expression: remove regions that don't match the expression (same as below)
-
-
----------------------------------------------------------------  *vm-transform*
-Transform regions with expression ~
-
-  Default mapping: \\e
-
-  You can enter a vim expression, that will be run on each region.
-  You can use some placeholders:  >
-     %t     region's text as a string (as-is)
-     %f     region's text evaluated as a floating point number
-     %n     region's text evaluated as an integer number
-     %i 	  region's index
-     %N	    total number of regions
+Example for a statusline: >lua
+    local s = require('visual-multi').status()
+    if s.active then return ('%s %d/%d'):format(s.mode, s.index, s.count) end
 <
-  Regions text will be rewritten as  >
-    new region's text = your (evaluated) expression
+                                                        *visual-multi-actions*
+`vm.actions` has a function for every action in the keymap tables, under the
+same name. Every keymap VM installs calls `vm.actions[name]`, so
+`default_mappings = false` plus `vim.keymap.set(mode, key, vm.actions.<name>)`
+reproduces any default:
+>lua
+    vim.keymap.set('n', '<M-n>', require('visual-multi').actions.find_under)
 <
-  Examples: >
-    %f * 0.5                  will divide all regions' text by 2
-    %t ." ". %i ." / ". %n 	  will append index / total to the region's text
-    %i%2 ? %t : toupper(%t)	  will make uppercase all odd regions (1,3,5...)
-    %i%3-2 ? %t : ''	        will delete every third region
-<
-  Only working in |extend-mode|.
+An action does what its keymap does, in the current buffer, mode and session.
+Session actions do nothing outside a session. `opts.count` replaces |v:count|.
 
+An action that prompts or reads keys takes the answer as an option, and then
+does not prompt:
 
+  start_regex_search, visual_regex,
+  filter_regions, split_regions,
+  align_regex, goto_regex_remove         pattern
+  filter_regions                         type = 'match' | 'nomatch' | 'expr'
+  align_char                             chars (one per alignment pass)
+  transform_regions                      expr
+  numbers, numbers_append, zero_numbers,
+  zero_numbers_append                    start, step, separator
+  select_operator, find_operator         textobj, e.g. 'i('
+  add_cursor_by_motion                   motion
+  replace_pattern                        pattern, replacement
+  run                                    keys
+  run_ex                                 command
+  run_macro                              register
 
+==============================================================================
+13. HIGHLIGHTS                                       *visual-multi-highlights*
 
+VM defines no highlight groups. It uses the native ones:
 
-NOTES ABOUT REGISTERS                                            *vm-registers*
-===============================================================================
+  Cursors (including those set aside in Single Region mode)  MCursor
+  Selections                                                  MCursorVisual
+  Pattern matches that are not selected                       |hl-Search|
 
-VM uses its own registers: they don't have a 'type' as vim registers, because
-they are lists of strings (the regions contents). Still, some conversion
-between vim and VM (and viceversa) takes place.
+==============================================================================
+14. DEBUG LOG                                             *visual-multi-debug*
 
-When yanking regions:~
+With `debug = true`, VM appends to `stdpath('log') .. '/visual-multi.log'`,
+starting it over once it passes 5 MB. Each line has the Neovim process id, the
+time, milliseconds since the log started, a tag, the mode, `*` while a command
+is being repeated at another cursor, and the buffer. It records typed keys,
+every action with the regions before and after it, sessions starting and
+ending, keymaps installed or covered, the selections made at each cursor, keys
+VM feeds, warnings, and errors with a traceback. |:VMLog| opens it.
 
-  A copy of the regions contents are saved in a VM register. If no register is
-  specified, only the unnamed register is written. The unnamed `vim` register
-  is also overwritten, and it will be of type |blockwise-register|. This means
-  that after you exit VM, you'll find any yanked text in the unnamed register.
+==============================================================================
+15. MIGRATING FROM V1                                 *visual-multi-migration*
 
-When deleting regions:~
+Options ~
 
-  As above, but the text is also copied in the VM '-' register (in analogy with
-  vim's small delete register |quote-|).
+`g:VM_*` variables are not read. Each one becomes the `setup()` key without
+the prefix: `g:VM_silent_exit = 1` is `silent_exit = true`, `g:VM_leader` is
+`leader` (a dict becomes a table), `g:VM_custom_remaps` is `custom_remaps`,
+and so on. Options that are not in |visual-multi-options| were dropped (see
+below); an unknown key warns.
 
-When changing regions:~
+`g:VM_maps` becomes `maps`, keyed by action name: v1's name in lower case with
+spaces as `_`: `g:VM_maps['Select Operator'] = 'gs'` is
+`maps = { select_operator = 'gs' }`. These differ:
 
-  The text is stored in the VM '-' register, but the unnamed register is not
-  overwritten, unless a register is specified. Likewise, `vim` unnamed register
-  is not overwritten.
+  v1 name                       v2 action ~
+  Goto Regex!                   goto_regex_remove
+  gIncrease / gDecrease         g_increase / g_decrease
+  gc                            smart_case_change
+  Replace                       replace_pattern
+  I / A (extend mode)           insert_line_start / insert_line_end
+  I Paste                       insert_paste
+  Case Conversion Menu          case_lower, case_upper, ... (one each)
 
-------------------------------------------------------------------------------
+v1 names for native keys (x, X, J, Del, Dot, Increase, Decrease, i, a, o, O,
+c, C, D, Y, Yank, p Paste, P Paste, gu, gU, ~, &, Replace Characters, Mouse
+Cursor, and the I ... Insert mode keys) have no action: those keys are native.
 
-What happens when you paste some text in VM depends on whether a VM register
-(from a previous operation in VM) is available or not.
+`<Plug>(VM-...)` mappings are gone: map `vm.actions.<name>`
+(|visual-multi-actions|). A statusline that read `b:VM_Selection` reads
+|visual-multi-status()|.
 
-When pasting from VM registers:~
+Dropped ~
 
-  Regions are pasted as they were yanked/deleted, for example if you type `dw`,
-  then move with `w` and paste with `p`, the regions that you deleted will be
-  pasted back. If the number of regions is different, VM will paste as many as
-  it can.
+  VM registers, :VMRegisters, \\", persistent_registers
+                         native per-cursor registers
+  Undo / Redo maps       native undo is atomic and keeps the cursors
+  Seek Down / Up         <C-f> / <C-b> scroll as usual
+  Tools Menu \\`         every item has its own command or key; regions
+                         info is status().regions
+  verbose_commands, Show Infoline \\l, the infoline, set_statusline
+                         VM shows no hints; read status()
+  Multiline mode, Toggle Multiline M
+                         motions cross lines as in native
+  Surround S             your surround plugin works at every region
+  Single Select, Select h/j/k/l/w/b/e/ge/E/BBW
+                         v plus the motion
+  Add Cursor At Word     <C-n> or Add Cursor At Pos
+  Goto Regex \\g         f F t T in a session do the same
+  Rewrite Last Search \\r, Search Menu \\S
+                         restart with <C-n>
+  Visual Subtract, Visual Reduce
+                         natively, those keys run at every cursor
+  VM_Mono, VM_Extend, VM_Cursor, VM_Insert, theme, :VMTheme,
+  highlight_matches      native highlight groups
+  live_editing, :VMLive  native Insert mode is always live
+  insert_special_keys, Insert mode remaps
+                         native Insert mode handles the real keys
+  user_operators, recursive_operations_at_cursors
+                         native replays any operator
+  use_first_cursor_in_line, disable_syntax_in_imode, reindent_filetypes,
+  plugins_compatibilty, force_maps
+                         not needed
+  Vim support            native multicursor is Neovim only
 
-When pasting from vim registers:~
+Behaviour that changed ~
 
-  |characterwise-register|  the same content is pasted in all regions
+- Native cursors (Q, zq, the mouse, the API) join a session.
+- A session survives switching buffers.
+- Cursor mode uses native 'follow'.
+- No hints or :echo; prompts use |vim.ui.input()|; Align Char and \\G read
+  keys silently.
+- Align works in cursor mode only.
+- CTRL-L or clearing the namespace ends the session.
+- Registers are native and per cursor; after the session they are joined
+  linewise.
+- Insert <C-w> is native.
+- The statusline is never touched.
+- Case Setting changes only the session's setting.
+- Case conversions are separate keys (`\\Cu`, `\\CU`, ...), with no menu.
+- Slash Search is on `/` (v1: `g/`); native `/` is not available during a
+  session.
+- A buffer-local mapping on a VM key no longer stops VM from mapping it: VM's
+  key works during the session and the mapping is restored afterwards.
+- Run Ex (`\\x`) runs at every line even where the command fails.
 
-  |linewise-register|       similarly, but a linewise paste is performed
-                          (the only case this can happen in VM!)
+==============================================================================
+16. TROUBLESHOOTING                             *visual-multi-troubleshooting*
 
-  |blockwise-register|      it is treated as if it were a VM register
-                          (each line of the block goes into one region)
+A VM key does something else ~
+    During a session VM's keys win over buffer-local mappings; |:VMDebug|
+    lists the ones covered. Outside a session, check `:verbose map <C-n>`:
+    lazy-load stubs (lazy.nvim `keys`) and other plugins may take the
+    permanent keys.
 
+Both versions seem to run ~
+    Set `g:loaded_visual_multi` before plugins load, so v1 stays off.
 
-Note: when exiting VM, its registers are not deleted. Only the unnamed and '-'
-registers are always cleared. To show VM registers, type |:VMRegisters|.
-You can also enable persistance (see |g:VM_persistent_registers|).
+Something behaves wrongly ~
+    Set `debug = true`, repeat it, and look at |:VMLog|.
 
-
-
-
-OTHER FEATURES                                              *vm-other-features*
-===============================================================================
-
-Smart case change~
-                                                         *vm-smart-case-change*
-
-In |extend-mode|, if a change command is started with `gc` rather than `c`,
-text will be "smartcased", that is:
-
-* at main cursor, text is always inserted as typed
-* at other cursors, if region text was fully uppercased, replacement will be
-  uppercased as well
-* if the region text was capitalized, the replacement will be as well
-
-
-Undo/Redo ~
-                                                                 *vm-undo-redo*
-This feature is still experimental. It allows to undo edits done inside VM, and
-restore the selections or the cursor positions to the state prior to the undone
-change. It will not allow you to undo changes that were made before entering VM
-(you need to exit VM first).
-
-To enable it (see |g:VM_maps|):
->
-    let g:VM_maps["Undo"] = 'u'
-    let g:VM_maps["Redo"] = '<C-r>'
-<
-
-Reselect last set of regions ~
-                                                             *vm-reselect-last*
-  Default mapping: \\gS
-
-This command works similarly as |gv|, in that it tries to reselect the regions
-as they were before exiting VM last time. Note that it works by byte offset, so
-if you did any change after exiting VM, the reselected regions will be wrong.
-
-Note that inside a VM session, this command reselects the last set of regions
-in extend mode, i.e. before switching to cursor mode, and the default mapping
-is gS (without leader).
-
-
-
-
-SINGLE REGION MODE                                             *vm-single-mode*
-===============================================================================
-
-  Default mapping: \\<CR>
-
-It is a submode that allows motions to be performed on single regions, rather
-than all at once. Commands still affect all regions, though.
-
-                                   |vm-mappings-buffer| |g:VM_single_mode_maps|
-
-When you enter insert mode you can use <Tab> and <S-Tab> to cycle among
-cursors, to make changes sequentially at each of them. When you press <Tab>,
-you are brought to the next cursor, and the way (`i`, `a`, `I`, `A`) insert
-mode was started in still applies.
-                                                  |g:VM_single_mode_auto_reset|
-
-By default, this mode is deactivated by default when exiting insert mode, but
-only if <Tab> key has been used at least once, i.e, it won't happen if you move
-from region to region and perform individual changes, without cycling cursors
-from within insert mode.
-
-See also |vm-bugs|.
-
-
-
-
-
-CREDITS                                                            *vm-credits*
-===============================================================================
-
-Bram Moolenaar for Vim
-Tim Pope for |vim-abolish|                 https://github.com/tpope/vim-abolish
-
-
-
-
-
-LICENSE                                                            *vm-license*
-===============================================================================
-
-MIT
-
-
- vim: ft=help et sw=2 ts=2 sts=2 tw=79
+ vim:tw=78:ts=8:ft=help:norl:
