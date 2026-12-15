@@ -159,6 +159,7 @@ Shared keys. Extend mode is Visual mode, so session commands are also mapped in 
 | `move_left` / `move_right` | `<M-S-Left>` / `<M-S-Right>` | Extend mode |
 | `replace_pattern` | `R` | Extend mode; cursor mode uses native Replace mode |
 | `smart_case_change` | `gc` | Extend mode |
+| `command_line` | `:` | Extend mode: the command line opens empty, without the `'<,'>` of Visual mode (as in v1) |
 | `insert_line_start` / `insert_line_end` | `I` / `A` | Extend mode: like cursor mode, insert at the start/end of each region's line, once per line |
 | `select_cursor_down` / `select_cursor_up` | `<M-C-Down>` / `<M-C-Up>` | Add a selection below/above the primary, same width; from cursor mode, cursors first become one-character selections (session only, not permanent) |
 | `g_increase` / `g_decrease` | `g<C-a>` / `g<C-x>` | Progressive, like `v_g_CTRL-A` |
@@ -201,10 +202,10 @@ Everything else (`x X D Y J ~ & . <C-a> <C-x> a A i I o O c C d r R gu gU y p P 
 | `:VMDebug` | Show the buffer mappings the last session covered |
 | `:VMLog` | Open the debug log (needs `debug = true`) |
 
-Every command accepts and ignores the `'<,'>` range that typing `:` in extend mode inserts, except `:VMSearch`, where a range is meaningful only when typed explicitly. `:VMSearch` adds its pattern to the session patterns. `:VMLive`, `:VMRegisters` and `:VMTheme` are removed.
+In a session, `:` in extend mode opens an empty command line (`command_line`). When `:` comes from another mapping and inserts `'<,'>`, every command accepts and ignores it, except `:VMSearch`, where a range is meaningful only when typed explicitly. `:VMSearch` adds its pattern to the session patterns. `:VMLive`, `:VMRegisters` and `:VMTheme` are removed.
 
 - Every command except `:VMSearch`, `:VMClear`, `:VMDebug` and `:VMLog` needs a session; outside one it warns and does nothing.
-- Typed in extend mode, a command acts on the selections there were before `:`, and leaves the session in extend mode when it keeps one. Native multicursor replays an Ex command at every cursor, and each replay sees its cursor's selection in `'<` and `'>`, so the command collects them and acts once the replays are done. Keys already typed after the command (a mapping, a macro) run before it acts.
+- Typed in extend mode, a command acts on the selections there were before `:`, and leaves the session in extend mode when it keeps one. Native multicursor replays an Ex command at every cursor, and each replay sees its cursor's selection in `'<` and `'>` (and its direction with `gv`), so the command collects them and acts once the replays are done. Keys already typed after the command (a mapping, a macro) run before it acts.
 - `:VMSort`, `:VMMassTranspose` and `:VMRegionsToBuffer` need extend mode; `:VMRegionsToBuffer` also needs selections within one line.
 - `:VMQfix`, `:VMFilterLines` and `:VMRegionsToBuffer` end the session (as in v1). The scratch buffers open below; `:w` writes back only when the number of lines is unchanged, then closes the scratch window. After `:VMRegionsToBuffer`, the new texts are selected again in a new session.
 - `:VMFilterRegions` without a pattern asks for one.

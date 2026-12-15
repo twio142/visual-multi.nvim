@@ -101,6 +101,7 @@ A.run_dot = lazy(run, 'run_dot')
 A.insert_line_start = lazy(run, 'insert_line', 'I')
 A.insert_line_end = lazy(run, 'insert_line', 'A')
 A.smart_case_change = lazy(run, 'smart_case_change')
+A.command_line = lazy('visual-multi.commands.tools', 'command_line')
 
 A.g_increase = lazy(inc, 'g_increase')
 A.g_decrease = lazy(inc, 'g_decrease')

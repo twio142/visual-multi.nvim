@@ -44,6 +44,15 @@ local function marked_selection(primary)
   return { srow = srow, scol = scol, erow = erow, ecol = ecol, backward = backward, primary = primary }
 end
 
+--- `:` in extend mode (session map): the command line without the '<,'> Vim inserts in
+--- Visual mode, as in v1.
+function M.command_line(opts)
+  if opts and opts.expr then
+    return ':<C-u>'
+  end
+  util.feed(':<C-u>')
+end
+
 local pending -- { buf, ranges } while an Ex command typed in extend mode is replayed
 
 --- Calls fn(s, list, index, extend) with the session and its regions as they were before `:`
@@ -68,7 +77,7 @@ function M.with_regions(ev, fn, optional)
     local list, index = regions.read()
     return fn(s, list, index, true)
   end
-  if not (s.ex_visual and ev.range > 0) then
+  if not s.ex_visual then
     local list, index = regions.read()
     return fn(s, list, index, false)
   end

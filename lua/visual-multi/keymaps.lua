@@ -99,6 +99,8 @@ M.list = {
   S('replace_pattern', 'R', 'Replace pattern in regions', 'extend'),
   -- An expression mapping returning 'c', so native multicursor replays the whole change.
   vim.tbl_extend('force', S('smart_case_change', 'gc', 'Smart case change', 'extend'), { expr = true }),
+  -- An expression mapping returning ':<C-u>', so native multicursor replays it at every cursor.
+  vim.tbl_extend('force', S('command_line', ':', 'Command line (without the visual range)', 'extend'), { expr = true }),
   S('insert_line_start', 'I', 'Insert at line start', 'extend'),
   S('insert_line_end', 'A', 'Insert at line end', 'extend'),
   S('select_cursor_down', '<M-C-Down>', 'Add selection down'),
