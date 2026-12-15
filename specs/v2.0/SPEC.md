@@ -55,7 +55,7 @@ Namespaces owned by v2.0:
 - With `add_cursor_at_pos_no_mappings`, a session started by Add Cursor At Pos installs no keymaps and leaves `'follow'` off, so the primary moves alone to place more cursors.
 - A session ends on `<Esc>` in cursor or extend mode, or when the cursors disappear by other means (`CTRL-L`, deleting the namespace, `:e!`). After every `CmdAtom` and on `ModeChanged`, the plugin checks whether `nvim.multicursor` is empty; if so, it ends the session. With `quit_after_leaving_insert_mode`, leaving Insert mode also ends it.
 - On end: restore `'follow'` and keymaps; save regions to `visual-multi.last`; clear `visual-multi.matches`; notify `Exited Visual-Multi.` at `INFO` unless `silent_exit`.
-- Sessions are per buffer. Switching buffers does not end a session (v1 ended it; see [Changes from v1](#changes-from-v1)).
+- Sessions are per buffer. Switching buffers does not end a session (v1 ended it; see [Changes from v1](#changes-from-v1)). Leaving the window or buffer in extend mode ends native Visual mode; coming back selects the same regions again, with the same primary. A session left in cursor mode comes back in cursor mode.
 
 ## Modes
 

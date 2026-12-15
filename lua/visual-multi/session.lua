@@ -142,6 +142,9 @@ function M.after_change(buf)
     return
   end
   s.had_cursors = extra_count(buf) > 0
+  if buf == api.nvim_get_current_buf() then
+    M.snapshot(s)
+  end
   log.log('change', 'after_change had_cursors=%s  %s', tostring(s.had_cursors), log.state())
   require('visual-multi.highlight').refresh(buf)
 end
@@ -176,7 +179,67 @@ local function check(buf)
   require('visual-multi.highlight').refresh(buf)
 end
 
+-- Extend mode across leaving the window or buffer. Native Visual mode ends when the
+-- window changes, so the selections are remembered (s.extend, taken after every command
+-- in extend mode) and selected again when the buffer is entered again.
+
+local function is_visual(m)
+  local c = (m or ''):sub(1, 1)
+  return c == 'v' or c == 'V' or c == '\22'
+end
+
+--- Remembers the current selections of s, when in extend mode.
+function M.snapshot(s)
+  if not util.visual_mode() then
+    return
+  end
+  local ok, list, index = pcall(require('visual-multi.regions').read)
+  if ok and #list > 0 then
+    s.extend = { ranges = require('visual-multi.regions').ranges(list), primary = index }
+  end
+end
+local snapshot = M.snapshot
+
 local group = api.nvim_create_augroup('visual-multi', { clear = true })
+
+api.nvim_create_autocmd({ 'WinLeave', 'BufLeave' }, {
+  group = group,
+  callback = function()
+    local s = M.sessions[api.nvim_get_current_buf()]
+    if not s then
+      return
+    end
+    if util.visual_mode() then
+      snapshot(s)
+      s.left_visual = s.extend
+    end
+    if s.left_visual then
+      log.log('session', 'leaving in extend mode, %d selection(s) to restore', #s.left_visual.ranges)
+      s.restore = s.left_visual
+      s.left_visual = nil
+    end
+  end,
+})
+
+api.nvim_create_autocmd({ 'WinEnter', 'BufEnter' }, {
+  group = group,
+  callback = function()
+    local buf = api.nvim_get_current_buf()
+    local s = M.sessions[buf]
+    if not (s and s.restore) then
+      return
+    end
+    local r = s.restore
+    s.restore = nil
+    vim.schedule(function()
+      if M.sessions[buf] ~= s or api.nvim_get_current_buf() ~= buf or util.visual_mode() then
+        return
+      end
+      log.log('session', 'back in the buffer, restoring %d selection(s)', #r.ranges)
+      require('visual-multi.regions').select(r.ranges, r.primary)
+    end)
+  end,
+})
 
 api.nvim_create_autocmd('CmdAtom', {
   group = group,
@@ -191,6 +254,11 @@ api.nvim_create_autocmd('CmdAtom', {
         end
       end
       log.log('CmdAtom', '%s  %s', data, log.state())
+    end
+    if s then
+      -- A command ran in this buffer after Visual mode ended: it was not left by leaving the window.
+      s.left_visual = nil
+      snapshot(s)
     end
     if s and s.quit_pending then
       log.log('session', 'quit_pending: ending after Insert mode')
@@ -208,8 +276,12 @@ api.nvim_create_autocmd('ModeChanged', {
     local buf = api.nvim_get_current_buf()
     local s = M.sessions[buf]
     local from = vim.v.event.old_mode or ''
+    local to = vim.v.event.new_mode or ''
     if log.on and (s or extra_count(buf) > 0) then
-      log.log('mode', '%s -> %s', from, vim.v.event.new_mode or '')
+      log.log('mode', '%s -> %s', from, to)
+    end
+    if s and is_visual(from) and (to == 'n' or to:sub(1, 1) == 'c') then
+      s.left_visual = s.extend
     end
     if s and from:sub(1, 1) == 'i' and cfg().quit_after_leaving_insert_mode then
       s.quit_pending = true
