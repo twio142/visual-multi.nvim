@@ -257,8 +257,8 @@ local function object_area(obj)
   util.exit_visual()
   api.nvim_win_set_cursor(0, { r.srow, r.scol })
   local ok = pcall(function()
-    vim.cmd('normal! v')
-    vim.cmd('normal ' .. vim.keycode(obj))
+    -- Without mappings: VM's own session keymaps would run otherwise.
+    vim.cmd('normal! v' .. vim.keycode(obj))
   end)
   local area = ok and util.visual_mode() and visual_area() or nil
   util.exit_visual()
@@ -322,6 +322,13 @@ function M.reselect_last()
     if not s then
       return
     end
+    local info = session.last[s.buf] or { extend = true, primary = #ranges }
+    local primary = math.min(info.primary or #ranges, #ranges)
+    if not info.extend then
+      -- The last session ended in cursor mode: cursors come back as cursors.
+      return regions.set_cursors(vim.tbl_map(function(r) return { r.srow, r.scol } end, ranges), primary)
+    end
+    return regions.select(ranges, primary)
   end
   regions.select(ranges, #ranges)
 end

@@ -91,12 +91,33 @@ function M.start(buf, opts)
   return s
 end
 
---- Saves the current regions to the visual-multi.last namespace.
-local function save_last(buf)
-  local ok, list = pcall(require('visual-multi.regions').read)
+--- [buf] = { extend, primary } of the regions saved in visual-multi.last.
+M.last = {}
+
+--- Remembers the regions of s as they are now (s.remembered), so they can be saved
+--- when the session ends even if the cursors are already gone by then.
+function M.remember(s)
+  local regions = require('visual-multi.regions')
+  local ok, list, index = pcall(regions.read)
+  if ok and #list > 0 then
+    s.remembered = { ranges = regions.ranges(list), primary = index, extend = util.visual_mode() ~= nil }
+  end
+end
+
+--- Saves the regions to the visual-multi.last namespace: the current ones, or the
+--- remembered ones when the cursors disappeared before the session ended.
+local function save_last(buf, s)
+  local regions = require('visual-multi.regions')
+  local ok, list, index = pcall(regions.read)
   if not ok then
     return
   end
+  local info = { extend = util.visual_mode() ~= nil, primary = index }
+  local r = s.remembered
+  if r and #list <= 1 and #r.ranges > 1 then
+    list, info = r.ranges, { extend = r.extend, primary = r.primary }
+  end
+  M.last[buf] = info
   api.nvim_buf_clear_namespace(buf, ns.last, 0, -1)
   for _, r in ipairs(list) do
     pcall(api.nvim_buf_set_extmark, buf, ns.last, r.srow - 1, r.scol, {
@@ -116,7 +137,7 @@ function M.stop(buf)
   end
   log.trace('session', ('STOP b%d  %s'):format(buf, log.state()))
   if buf == api.nvim_get_current_buf() then
-    save_last(buf)
+    save_last(buf, s)
     util.exit_visual()
   end
   M.sessions[buf] = nil
@@ -144,6 +165,7 @@ function M.after_change(buf)
   s.had_cursors = extra_count(buf) > 0
   if buf == api.nvim_get_current_buf() then
     M.snapshot(s)
+    M.remember(s)
   end
   log.log('change', 'after_change had_cursors=%s  %s', tostring(s.had_cursors), log.state())
   require('visual-multi.highlight').refresh(buf)
@@ -272,6 +294,10 @@ api.nvim_create_autocmd('CmdAtom', {
       return
     end
     check(buf)
+    s = M.sessions[buf]
+    if s and not s.parked then
+      M.remember(s)
+    end
   end,
 })
 
