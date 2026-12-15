@@ -124,7 +124,10 @@ Tasks:
 - Key reads (`goto_regex_remove`, the operators) use `getcharstr()` and show nothing; `<Esc>` cancels.
 - `reselect_last`: outside a session restore `visual-multi.last`; in a cursor-mode session restore the regions saved at the last switch out of extend mode.
 - `reselect_first` option.
-- Single Region mode: follow off while on. In Insert mode, `<Tab>`/`<S-Tab>` move the other cursors to `visual-multi.parked` (drawn with `MCursor`), jump the primary to the next one and re-enter Insert mode with the same command (`i`, `a`, `I`, `A`). `single_mode_auto_reset` turns the mode off when Insert mode is left after `<Tab>`. Restore parked cursors when the mode ends.
+- Single Region mode: follow off while on.
+    - Entering Insert mode sets the other cursors aside in `visual-multi.parked` (drawn with `MCursor`), so typing edits only the current cursor.
+    - `<Tab>`/`<S-Tab>` go to the next/previous cursor and enter Insert mode there with the key that was used (`i`, `a`, `I`, `A`).
+    - Leaving Insert mode turns the parked cursors back into cursors. `single_mode_auto_reset` also turns the mode off if `<Tab>` was used.
 - `:VMSearch` (range, `!`, `@/` default, adds its pattern).
 
 Gate (tests): batch 1, plus:

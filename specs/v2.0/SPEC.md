@@ -180,8 +180,9 @@ Everything else (`x X D Y J ~ & . <C-a> <C-x> a A i I o O c C d r R gu gU y p P 
 ## Single Region mode
 
 - `\\<CR>` toggles it. Motions move only the primary (follow mode off); commands still apply to every region.
-- In Insert mode, `<Tab>`/`<S-Tab>` move to the next/previous cursor, and edits apply only to the cursor being edited. The other cursors are moved to `visual-multi.parked` while editing and drawn with `MCursor`; the primary jumps to the next one and enters Insert mode the same way (`i`, `a`, `I`, `A`).
-- With `single_mode_auto_reset`, leaving Insert mode after using `<Tab>` turns Single Region mode off.
+- When you enter Insert mode (`i`, `a`, `I`, `A`), only the cursor you are on is edited. The other cursors stay where they are and stay visible. (Internally they are set aside in `visual-multi.parked` until Insert mode ends.)
+- `<Tab>` leaves the current cursor, goes to the next one, and enters Insert mode there with the same key you used. `<S-Tab>` does the same for the previous cursor.
+- When you leave Insert mode, all cursors are normal cursors again. With `single_mode_auto_reset`, Single Region mode also turns off if you used `<Tab>`.
 
 ## Ex commands
 
