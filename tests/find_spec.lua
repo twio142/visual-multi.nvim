@@ -388,13 +388,15 @@ describe('Region filters', function()
 end)
 
 describe('Goto Regex', function()
-  -- \\g is dropped: f/F/t/T in a session do what it did. Native f would move no cursor
-  -- when the primary's line has no match; in a session, lines without one stay put.
-  it_v2('\\\\g is not a session keymap', function()
+  -- \\g and \\G are dropped: / in a session does what they did. f/F/t/T also work per line:
+  -- native f would move no cursor when the primary's line has no match; in a session,
+  -- lines without one stay put.
+  it_v2('\\\\g and \\\\G are not session keymaps', function()
     local c = H.child()
     c:buf({ 'a = 1', 'bb = 2', 'ccc 3' }, { 1, 0 })
     c:type('2<C-Down>')
     H.eq(c:bufmap('n', L .. 'g'), nil)
+    H.eq(c:bufmap('n', L .. 'G'), nil)
   end)
 
   it_v2('f moves every cursor with a match, even when the primary has none', function()
@@ -431,13 +433,6 @@ describe('Goto Regex', function()
     c:expect_cursors({ { 1, 3 }, { 2, 3 } })
     c:type(';')
     c:expect_cursors({ { 1, 5 }, { 2, 5 } })
-  end)
-
-  it('Goto Regex! removes cursors without a match', function()
-    local c = H.child()
-    c:buf({ 'a = 1', 'bb = 2', 'ccc 3' }, { 1, 0 })
-    c:type('2<C-Down>' .. L .. 'G=')
-    c:expect_cursors({ { 1, 2 }, { 2, 3 } })
   end)
 end)
 

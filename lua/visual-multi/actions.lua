@@ -53,7 +53,6 @@ local filters = 'visual-multi.filters'
 A.visual_regex = lazy(filters, 'visual_regex')
 A.visual_find = lazy(filters, 'visual_find')
 A.slash_search = lazy(filters, 'slash_search')
-A.goto_regex_remove = lazy(filters, 'goto_regex', true)
 A.find_char = lazy(filters, 'find_char', 'f')
 A.find_char_back = lazy(filters, 'find_char', 'F')
 A.till_char = lazy(filters, 'find_char', 't')

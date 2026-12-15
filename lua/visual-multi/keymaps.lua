@@ -64,7 +64,6 @@ M.list = {
   S('find_char_back', 'F', 'Find character backward on each line'),
   S('till_char', 't', 'Till character on each line'),
   S('till_char_back', 'T', 'Till character backward on each line'),
-  S('goto_regex_remove', '<leader>G', 'Go to regex, remove regions without match'),
   S('toggle_whole_word', '<leader>w', 'Toggle whole word'),
   S('case_lower', '<leader>Cu', 'Case: lower'),
   S('case_upper', '<leader>CU', 'Case: UPPER'),

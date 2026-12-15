@@ -1,4 +1,4 @@
--- Searching inside an area, region filters, Goto Regex, the operators, Reselect Last, :VMSearch.
+-- Searching inside an area, region filters, the operators, Reselect Last, :VMSearch.
 
 local api = vim.api
 local util = require('visual-multi.util')
@@ -152,53 +152,6 @@ function M.slash_search(opts)
     regions.apply(out, state.index, false, state.extend)
     return true
   end)
-end
-
---- Reads [count] characters; nil when cancelled.
-local function read_chars(n)
-  local out = ''
-  for _ = 1, n do
-    local ch = vim.fn.getcharstr()
-    if ch == '\27' then
-      return nil
-    end
-    out = out .. ch
-  end
-  return out
-end
-
---- \\G: move each region to the next match of the typed characters on its line, and
---- remove the regions without one (remove = false keeps them; only used from Lua).
-function M.goto_regex(remove, opts)
-  if util.cascading() or not session.get() then
-    return
-  end
-  local chars = opts and opts.pattern or read_chars(util.count(opts))
-  if not chars then
-    return
-  end
-  local list, index = regions.read()
-  local extend = util.visual_mode() ~= nil
-  local out, primary = {}, 1
-  for i, r in ipairs(list) do
-    local text = line(r.srow)
-    local col = r.scol + 1
-    local s = text:find(chars, col + 1, true)
-    if s then
-      local m = { srow = r.srow, scol = s - 1, erow = r.srow, ecol = s - 1 + #chars }
-      if not extend then
-        m.erow, m.ecol = m.srow, m.scol
-      end
-      out[#out + 1] = m
-    elseif not remove then
-      out[#out + 1] = r
-    end
-    if i == index then
-      primary = #out
-    end
-  end
-  table.sort(out, function(a, b) return util.before({ a.srow, a.scol }, { b.srow, b.scol }) end)
-  regions.apply(out, math.max(primary, 1), true)
 end
 
 --- f / F / t / T in a session: every cursor moves (every selection extends) to the

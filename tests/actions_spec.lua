@@ -43,7 +43,6 @@ local CURSOR = {
   { 'n', 's', 'select_operator' },
   { 'n', 'm', 'find_operator' },
   { 'n', '/', 'slash_search' },
-  { 'n', L .. 'G', 'goto_regex_remove' },
   { 'n', L .. 'w', 'toggle_whole_word' },
   { 'n', L .. 'Cu', 'case_lower' },
   { 'n', L .. 'CU', 'case_upper' },
@@ -284,15 +283,6 @@ describe('actions called from Lua', function()
     no_prompts(d)
     act(d, 'align_regex', { pattern = ':=' })
     d:expect_lines({ 'a   := 1', 'bbb := 2' })
-  end)
-
-  it_v2('goto_regex_remove { pattern }', function()
-    local d = H.child()
-    d:buf({ 'a = 1', 'bb = 2', 'ccc 3' }, { 1, 0 })
-    d:type('2<C-Down>')
-    no_prompts(d)
-    act(d, 'goto_regex_remove', { pattern = '=' })
-    d:expect_cursors({ { 1, 2 }, { 2, 3 } })
   end)
 
   it_v2('transform_regions { expr }', function()

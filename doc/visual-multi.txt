@@ -340,9 +340,6 @@ Searching on each region's line ~
   find_char_back        F              the [count]th one on its own line, like
   till_char             t              |f| |F| |t| |T|. Lines without one keep
   till_char_back        T              their region. |;| and |,| repeat it
-  goto_regex_remove     \\G            read [count] characters; move each
-                                       region to the next match on its line,
-                                       remove regions without one
 
 Operators ~
   select_operator       s              s{textobj}: reshape every region to the
@@ -458,7 +455,7 @@ Insert mode.
   Slash Search) use |vim.ui.input()|, so they appear wherever your UI shows
   inputs (snacks, dressing, ...). The command applies to the regions and mode
   it started with. Cancelling does nothing.
-- Commands that read keys (Align Char and \\G read [count] characters,
+- Commands that read keys (Align Char reads [count] characters,
   s and m read a text object, Run Macro reads a register, f F t T read a
   character) read them silently. <Esc> cancels.
 - VM shows no hints. |vim.notify()| is used only for warnings, errors and
@@ -563,7 +560,7 @@ does not prompt:
 
   start_regex_search, visual_regex,
   filter_regions, split_regions,
-  align_regex, goto_regex_remove         pattern
+  align_regex                            pattern
   filter_regions                         type = 'match' | 'nomatch' | 'expr'
   align_char                             chars (one per alignment pass)
   transform_regions                      expr
@@ -626,7 +623,6 @@ spaces as `_`: `g:VM_maps['Select Operator'] = 'gs'` is
 `maps = { select_operator = 'gs' }`. These differ:
 
   v1 name                       v2 action ~
-  Goto Regex!                   goto_regex_remove
   gIncrease / gDecrease         g_increase / g_decrease
   gc                            smart_case_change
   Replace                       replace_pattern
@@ -658,7 +654,8 @@ Dropped ~
   Single Select, Select h/j/k/l/w/b/e/ge/E/BBW
                          v plus the motion
   Add Cursor At Word     <C-n> or Add Cursor At Pos
-  Goto Regex \\g         f F t T in a session do the same
+  Goto Regex \\g, Goto Regex! \\G
+                         / in a session does the same
   Rewrite Last Search \\r, Search Menu \\S
                          restart with <C-n>
   Visual Subtract, Visual Reduce
@@ -680,7 +677,7 @@ Behaviour that changed ~
 - Native cursors (Q, zq, the mouse, the API) join a session.
 - A session survives switching buffers.
 - Cursor mode uses native 'follow'.
-- No hints or :echo; prompts use |vim.ui.input()|; Align Char and \\G read
+- No hints or :echo; prompts use |vim.ui.input()|; Align Char reads
   keys silently.
 - Align works in cursor mode only.
 - CTRL-L or clearing the namespace ends the session.
