@@ -137,6 +137,23 @@ describe('Skip, remove, goto', function()
     H.eq(c:status().index, 3)
   end)
 
+  -- which-key puts buffer-local "trigger" maps on prefixes such as ] and [.
+  it_v2('] and [ replace which-key trigger maps in the buffer', function()
+    local c = H.child()
+    c:buf({ 'foo foo foo' }, { 1, 0 })
+    c:lua([[
+      for _, k in ipairs({ ']', '[' }) do
+        for _, m in ipairs({ 'n', 'x' }) do
+          vim.keymap.set(m, k, '<Nop>', { buffer = true, nowait = true, desc = 'which-key-trigger' })
+        end
+      end
+    ]])
+    c:type('<C-n>nn[')
+    H.eq(c:status().index, 2)
+    c:type(']')
+    H.eq(c:status().index, 3)
+  end)
+
   it('Remove Last Region removes the most recently added region', function()
     local c = H.child()
     c:buf({ 'foo foo foo' }, { 1, 0 })

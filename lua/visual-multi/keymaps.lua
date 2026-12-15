@@ -175,7 +175,9 @@ local installed = {} -- { mode, lhs } of the permanent maps
 --- Is there a buffer-local mapping on lhs that VM did not make?
 local function taken(buf, mode, lhs)
   local m = vim.fn.maparg(lhs, mode, false, true)
-  return type(m) == 'table' and m.buffer == 1 and not (m.desc and m.desc:find('^VM: '))
+  -- which-key's prefix triggers (buffer maps on keys like ] or g) give way to VM: which-key
+  -- never replaces an existing map and adds its trigger back when VM's map is gone.
+  return type(m) == 'table' and m.buffer == 1 and not (m.desc and (m.desc:find('^VM: ') or m.desc:find('which-key-trigger', 1, true)))
 end
 
 --- Session keymaps, as { mode, lhs, rhs or callback, opts }.
