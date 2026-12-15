@@ -112,9 +112,38 @@ function M.enable(on)
   M.log('start', 'debug log, nvim %s, file %s', tostring(v), M.path)
   vim.on_key(function(_, typed)
     if typed and typed ~= '' then
-      M.log('key', vim.fn.keytrans(typed))
+      local k = vim.fn.keytrans(typed)
+      M.log('key', k)
+      -- For keys VM maps (Ctrl keys, the leader), record which mapping Neovim has on them.
+      if k:find('^<C%-') or k:find('^<Bslash>') then
+        M.log('mapinfo', '%s', M.mapinfo(k))
+      end
     end
   end, key_ns)
+end
+
+--- The mapping on key `k` in the current mode: buffer-local or global, its description,
+--- and where it was set, plus how many VM buffer maps exist.
+function M.mapinfo(k)
+  local mode = api.nvim_get_mode().mode:sub(1, 1)
+  mode = (mode == 'v' or mode == 'V' or mode == '\22') and 'x' or mode
+  local m = vim.fn.maparg(k, mode, false, true)
+  local vm_buf = 0
+  for _, x in ipairs(api.nvim_buf_get_keymap(0, mode)) do
+    if (x.desc or ''):find('^VM: ') then
+      vm_buf = vm_buf + 1
+    end
+  end
+  if vim.tbl_isempty(m) then
+    return ('%s(%s): no mapping; VM buffer maps: %d'):format(k, mode, vm_buf)
+  end
+  local where = ''
+  if m.sid and m.sid > 0 then
+    local ok, info = pcall(vim.fn.getscriptinfo, { sid = m.sid })
+    where = ok and info[1] and info[1].name or ('sid ' .. m.sid)
+  end
+  return ('%s(%s): %s map, desc=%s, rhs=%s, set in %s:%s; VM buffer maps: %d'):format(
+    k, mode, m.buffer == 1 and 'buffer' or 'global', tostring(m.desc), tostring(m.rhs), where, tostring(m.lnum), vm_buf)
 end
 
 --- Logs `msg` with a short traceback (plugin frames only).
