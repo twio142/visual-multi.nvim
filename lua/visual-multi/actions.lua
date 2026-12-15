@@ -32,7 +32,6 @@ A.select_all = lazy(search, 'select_all')
 A.visual_all = lazy(search, 'visual_all')
 A.start_regex_search = lazy(search, 'start_regex_search')
 A.visual_add = lazy(search, 'visual_add')
-A.case_setting = lazy(search, 'case_setting')
 A.toggle_whole_word = lazy(search, 'toggle_whole_word')
 
 A.add_cursor_down = lazy(cursors, 'add_cursor_vertical', 1)

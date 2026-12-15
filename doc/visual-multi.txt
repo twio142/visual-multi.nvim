@@ -240,7 +240,7 @@ Cursor mode and extend mode                             *visual-multi-modes*
 - A region created without a pattern (Visual Add, <C-Down>, ...) gets one from
   its text the first time |n| or |N| is used in extend mode.
 - Matches that are not selected are highlighted with |hl-Search|.
-- `\\c` cycles the session's case setting (smart, sensitive, ignore). It never
+- The `case_setting` option decides how patterns match case; VM never
   changes 'ignorecase' or 'smartcase'. `\\w` toggles whole-word matching.
 
 ==============================================================================
@@ -289,9 +289,10 @@ in |visual-multi-actions|.
 <C-LeftMouse> (toggle a cursor) is native. `mouse_word` and `mouse_column`
 need `mouse_mappings = true`.
 
-In a session, `\\f`, `\\c`, `\\/` and `\\A` in extend mode are the session
-commands of the same keys (filter_regions, case_setting, start_regex_search,
-select_all); the permanent Visual commands run only outside a session.
+In a session, `\\f`, `\\/` and `\\A` in extend mode are the session commands
+of the same keys (filter_regions, start_regex_search, select_all); the
+permanent Visual commands run only outside a session. `\\c` (visual_cursors)
+does nothing in a session.
 
 ==============================================================================
 7. SESSION KEYMAPS                                 *visual-multi-session-keys*
@@ -349,7 +350,6 @@ Operators ~
                                        inside the text object at the primary
 
 Patterns ~
-  case_setting          \\c            cycle smart, sensitive, ignore
   toggle_whole_word     \\w            toggle \< \> around the patterns
 
 Shaping regions ~
@@ -687,7 +687,7 @@ Behaviour that changed ~
   linewise.
 - Insert <C-w> is native.
 - The statusline is never touched.
-- Case Setting changes only the session's setting.
+- Case Setting (`\\c`) is dropped: set the `case_setting` option.
 - Case conversions are separate keys (`\\Cu`, `\\CU`, ...), with no menu.
 - Slash Search is on `/` (v1: `g/`); native `/` is not available during a
   session.

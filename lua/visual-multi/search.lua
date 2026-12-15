@@ -508,20 +508,6 @@ function M.remove_last_region()
   end
 end
 
---- \\c
-function M.case_setting()
-  if util.cascading() then
-    return
-  end
-  local s = session.get()
-  if not s then
-    return
-  end
-  local nxt = { smart = 'sensitive', sensitive = 'ignore', ignore = 'smart' }
-  s.case = nxt[s.case] or 'smart'
-  require('visual-multi.highlight').refresh(s.buf)
-end
-
 --- \\w
 function M.toggle_whole_word()
   if util.cascading() then

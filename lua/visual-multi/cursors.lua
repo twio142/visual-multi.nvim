@@ -120,7 +120,8 @@ end
 --- \\c in Visual mode: a cursor on every selected line, at column 0 for a linewise
 --- selection, otherwise at the left column of the selection.
 function M.visual_cursors()
-  if util.cascading() then
+  -- A permanent Visual command: only outside a session, where no session key covers \\c.
+  if util.cascading() or session.get() then
     return
   end
   local mode = util.visual_mode()

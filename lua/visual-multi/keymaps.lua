@@ -65,7 +65,6 @@ M.list = {
   S('till_char', 't', 'Till character on each line'),
   S('till_char_back', 'T', 'Till character backward on each line'),
   S('goto_regex_remove', '<leader>G', 'Go to regex, remove regions without match'),
-  S('case_setting', '<leader>c', 'Cycle case setting'),
   S('toggle_whole_word', '<leader>w', 'Toggle whole word'),
   S('case_lower', '<leader>Cu', 'Case: lower'),
   S('case_upper', '<leader>CU', 'Case: UPPER'),
@@ -169,7 +168,7 @@ function M.key_for(e, leader)
     end
   end
   -- The case conversions are on case_conversion_prefix + their letter ('' unmaps them).
-  if e.name:find('^case_') and e.name ~= 'case_setting' and key:find('^<leader>C') then
+  if e.name:find('^case_') and key:find('^<leader>C') then
     local prefix = opts.case_conversion_prefix
     if prefix == '' then
       return nil

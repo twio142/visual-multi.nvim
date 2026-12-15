@@ -86,7 +86,7 @@ Namespaces owned by v2.0:
 - `n`/`N` go to the next/previous match after the primary, wrapping around the buffer. A match that is not a region yet is added; one that already is just becomes the primary, so once every match is selected `n`/`N` move between the regions.
 - A region created without a pattern (Visual Add, Add Cursor, ...) gets one from its text the first time `n`/`N` is used in extend mode. No pattern is ever added in cursor mode.
 - Pattern matches that are not selected are highlighted in `visual-multi.matches` with `Search`.
-- `case_setting` and Case Setting (`\\c`) apply `\C`/`\c` to every search; `''` follows `'ignorecase'`/`'smartcase'`. Case Setting cycles the session's own setting (`status().case`) and never changes `'ignorecase'` or `'smartcase'`.
+- The `case_setting` option applies `\C`/`\c` to every search without one of its own; `''` follows `'ignorecase'`/`'smartcase'`. It is read when a session starts (`status().case`); VM never changes `'ignorecase'` or `'smartcase'`.
 
 ## Keymaps
 
@@ -121,9 +121,10 @@ Shared keys. Extend mode is Visual mode, so session commands are also mapped in 
 | Key | Outside a session (Visual mode) | In a session (both modes) |
 |---|---|---|
 | `\\f` | `visual_find` | `filter_regions` |
-| `\\c` | `visual_cursors` | `case_setting` |
 | `\\/` | `visual_regex` | `start_regex_search` |
 | `\\A` | `visual_all` | `select_all` |
+
+`\\c` (`visual_cursors`) has no session key on it; it does nothing during a session.
 
 ### Session (buffer-local, normal and extend mode unless noted)
 
@@ -145,7 +146,6 @@ Shared keys. Extend mode is Visual mode, so session commands are also mapped in 
 | `slash_search` | `/` | Prompts for a pattern (`/`); every cursor moves (every selection extends) to the next match on its own line. Regions on lines without one stay. Sets `@/` |
 | `find_char` / `find_char_back` / `till_char` / `till_char_back` | `f` / `F` / `t` / `T` | Read a character; every cursor moves (every selection extends) to the `[count]`th match on its own line. Lines without one keep their region, also when the primary's line has none (native `f` would then move no cursor). Sets the last character search, so `;` and `,` repeat it natively |
 | `goto_regex_remove` | `\\G` | Reads `[count]` chars; moves each region to the next match on its own line and removes the regions without one |
-| `case_setting` | `\\c` | Cycles smart, sensitive, ignore |
 | `toggle_whole_word` | `\\w` | |
 | `case_lower`, `case_upper`, `case_capitalize`, `case_title`, `case_camel`, `case_pascal`, `case_snake`, `case_snake_upper`, `case_dash`, `case_dot`, `case_space` | `\\Cu`, `\\CU`, `\\CC`, `\\Ct`, `\\Cc`, `\\CP`, `\\Cs`, `\\CS`, `\\C-`, `\\C.`, `\\C<Space>` | No menu is shown. Each conversion is its own buffer keymap with a `desc`, so which-key style plugins can list them |
 | `one_per_line` | `\\L` | |
@@ -358,7 +358,7 @@ Behaviour that intentionally differs from the Vimscript plugin. Each is covered 
 | `g:VM_*` variables | `setup()` table; unknown keys warn |
 | `g:VM_maps` names like `'Select Operator'`; `<Plug>` maps | snake_case action names in `maps`; `vm.actions` |
 | Case Conversion Menu (`\\C` echoes a menu, then reads a key) | One keymap per conversion (`\\Cu`, `\\CU`, ...) with a `desc`, no menu |
-| Case Setting changes `'ignorecase'`/`'smartcase'` globally | Case Setting changes only the session's setting |
+| Case Setting (`\\c`) changes `'ignorecase'`/`'smartcase'` globally | Dropped: the `case_setting` option |
 | Goto Regex and Align Char echo `Find regex [n chars] >` | They read keys silently |
 | Slash Search is on `g/`; `/` in a session is the native search | Slash Search is on `/`; native `/` is not available during a session |
 | A VM key with a buffer-local mapping already on it is not mapped (unless in `g:VM_force_maps`), with a warning | VM's key is active during the session; the buffer mapping is restored when it ends. `force_maps` is not needed |
