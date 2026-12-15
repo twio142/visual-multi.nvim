@@ -79,6 +79,7 @@ Namespaces owned by v2.0:
 - `<C-n>` in Normal mode adds `\<word\>`; from Visual mode it adds the literal selection (no word boundaries). `\\/` and `:VMSearch` add patterns. Patterns never change when selections are reshaped.
 - `<C-n>` in cursor mode selects the word under every cursor and adds no pattern.
 - Patterns are kept newest first (`status().patterns[1]` is the most recent).
+- `n`/`N` go to the next/previous match after the primary, wrapping around the buffer. A match that is not a region yet is added; one that already is just becomes the primary, so once every match is selected `n`/`N` move between the regions.
 - A region created without a pattern (Visual Add, Add Cursor, ...) gets one from its text the first time `n`/`N` is used in extend mode. No pattern is ever added in cursor mode.
 - Pattern matches that are not selected are highlighted in `visual-multi.matches` with `Search`.
 - `case_setting` and Case Setting (`\\c`) apply `\C`/`\c` to every search; `''` follows `'ignorecase'`/`'smartcase'`. Case Setting cycles the session's own setting (`status().case`) and never changes `'ignorecase'` or `'smartcase'`.

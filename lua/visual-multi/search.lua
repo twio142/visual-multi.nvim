@@ -133,29 +133,46 @@ local function word_at_cursor()
   return nil
 end
 
---- Selects `list` plus up to `count` new matches in direction dir from the primary.
---- Enters extend mode. Returns false when nothing new was found.
-local function add_matches(s, list, index, count, dir)
+--- Walks `count` matches in direction dir from the primary, as v1 does: a match that is
+--- not a region yet is added, one that is already a region just becomes the primary.
+--- `items` are the regions (with srow, scol); `new(m)` turns a match into a new item.
+--- Returns the index of the new primary, or nil when there is no match at all.
+local function walk_matches(s, items, index, count, dir, new)
   local matches = M.matches(s)
-  local taken = starts(list)
-  local p = { list[index].srow, list[index].scol }
-  local added
+  local at = {}
+  for i, r in ipairs(items) do
+    at[util.key({ r.srow, r.scol })] = i
+  end
+  local p = { items[index].srow, items[index].scol }
+  local primary
   for _ = 1, count do
-    local m = next_match(matches, p, dir, taken)
+    local m = next_match(matches, p, dir, {})
     if not m then
       break
     end
-    taken[util.key({ m.srow, m.scol })] = true
-    list[#list + 1] = vim.tbl_extend('force', {}, m)
-    record(m)
-    added = #list
+    local k = util.key({ m.srow, m.scol })
+    if not at[k] then
+      items[#items + 1] = new(m)
+      record(m)
+      at[k] = #items
+    end
+    primary = at[k]
     p = { m.srow, m.scol }
   end
   s.dir = dir
-  if not added then
+  return primary
+end
+
+--- Selects `list` plus up to `count` matches in direction dir from the primary.
+--- Enters extend mode. Returns false when there was no match.
+local function add_matches(s, list, index, count, dir)
+  local primary = walk_matches(s, list, index, count, dir, function(m)
+    return vim.tbl_extend('force', {}, m)
+  end)
+  if not primary then
     return false
   end
-  regions.select(regions.ranges(list), added)
+  regions.select(regions.ranges(list), primary)
   return true
 end
 
@@ -186,24 +203,14 @@ function M.find(dir, opts)
   if #s.patterns == 0 then
     return
   end
-  local matches = M.matches(s)
-  local taken = starts(list)
-  local p = { list[index].srow, list[index].scol }
-  local positions = vim.tbl_map(function(r) return { r.srow, r.scol } end, list)
-  local primary = index
-  for _ = 1, count do
-    local m = next_match(matches, p, dir, taken)
-    if not m then
-      break
-    end
-    taken[util.key({ m.srow, m.scol })] = true
-    positions[#positions + 1] = { m.srow, m.scol }
-    record(m)
-    primary = #positions
-    p = { m.srow, m.scol }
+  local items = vim.tbl_map(function(r) return { srow = r.srow, scol = r.scol } end, list)
+  local primary = walk_matches(s, items, index, count, dir, function(m)
+    return { srow = m.srow, scol = m.scol }
+  end)
+  if not primary then
+    return
   end
-  s.dir = dir
-  regions.set_cursors(positions, primary)
+  regions.set_cursors(vim.tbl_map(function(r) return { r.srow, r.scol } end, items), primary)
 end
 
 --- Starts (or reuses) the session; nil when not allowed.
