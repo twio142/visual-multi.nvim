@@ -469,6 +469,13 @@ function M.goto_region(dir, opts)
   if util.cascading() or not session.get() then
     return
   end
+  local s = session.get()
+  if s.parked_sel then
+    for _ = 1, util.count(opts) do
+      require('visual-multi.modes').sel_jump(s, dir)
+    end
+    return
+  end
   local list, index = regions.read()
   local i = ((index - 1 + dir * util.count(opts)) % #list) + 1
   apply(list, i)

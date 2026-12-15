@@ -9,6 +9,7 @@ M.ns = {
   visual = api.nvim_create_namespace('nvim.multicursor.visual'),
   heads = api.nvim_create_namespace('nvim.multicursor.cursor'),
   parked = api.nvim_create_namespace('visual-multi.parked'),
+  parked_sel = api.nvim_create_namespace('visual-multi.parked.visual'),
   last = api.nvim_create_namespace('visual-multi.last'),
   matches = api.nvim_create_namespace('visual-multi.matches'),
   order = api.nvim_create_namespace('visual-multi.order'),

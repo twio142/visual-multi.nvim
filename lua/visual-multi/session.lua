@@ -145,6 +145,7 @@ function M.stop(buf)
   M.busy(buf, function()
     api.nvim_buf_clear_namespace(buf, ns.cursors, 0, -1)
     api.nvim_buf_clear_namespace(buf, ns.parked, 0, -1)
+    api.nvim_buf_clear_namespace(buf, ns.parked_sel, 0, -1)
     api.nvim_buf_clear_namespace(buf, ns.order, 0, -1)
   end)
   api.nvim_buf_clear_namespace(buf, ns.matches, 0, -1)
@@ -192,7 +193,7 @@ local function check(buf)
     end
     return
   end
-  if n == 0 and s.had_cursors and not s.parked then
+  if n == 0 and s.had_cursors and not s.parked and not s.parked_sel then
     log.log('check', 'extra cursors gone, ending the session')
     M.stop(buf)
     return
@@ -335,6 +336,13 @@ api.nvim_create_autocmd('ModeChanged', {
     end
     if s and is_visual(from) and (to == 'n' or to:sub(1, 1) == 'c') then
       s.left_visual = s.extend
+    end
+    -- Single Region mode: entering extend mode parks the other selections, once every cursor
+    -- has entered Visual mode (the cascade runs before scheduled callbacks).
+    if s and s.single and not s.parked_sel and is_visual(to) and not util.cascading() and not busy[buf] then
+      vim.schedule(function()
+        require('visual-multi.modes').park_selections()
+      end)
     end
     -- Single Region mode: park the other cursors while in Insert mode.
     if s and to == 'i' then
