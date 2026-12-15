@@ -13,10 +13,10 @@ local M = {}
 
 --- The VM groups and what they link to by default (as in v1).
 M.groups = {
-  VM_Mono = 'IncSearch', -- the primary in cursor mode; parked cursors in Single Region mode
-  VM_Extend = 'PmenuSel', -- the extra selections in extend mode; parked selections
-  VM_Cursor = 'Visual', -- the moving ends of the extra selections
-  VM_Insert = 'DiffChange', -- the extra cursors in Insert mode
+  VMMono = 'IncSearch', -- the primary in cursor mode; parked cursors in Single Region mode
+  VMExtend = 'PmenuSel', -- the extra selections in extend mode; parked selections
+  VMCursor = 'Visual', -- the moving ends of the extra selections
+  VMInsert = 'DiffChange', -- the extra cursors in Insert mode
 }
 
 local draw_ns = api.nvim_create_namespace('visual-multi.regions')
@@ -64,7 +64,7 @@ api.nvim_set_decoration_provider(draw_ns, {
     local mode = api.nvim_get_mode().mode
     if is_insert(mode) then
       for _, m in ipairs(api.nvim_buf_get_extmarks(buf, util.ns.cursors, { top, 0 }, { bot + 1, 0 }, {})) do
-        cell(buf, draw_ns, m[2], m[3], 'VM_Insert', true)
+        cell(buf, draw_ns, m[2], m[3], 'VMInsert', true)
       end
     elseif is_visual(mode) then
       local marks = api.nvim_buf_get_extmarks(buf, util.ns.visual, { top, 0 }, { bot + 1, 0 }, { details = true, overlap = true })
@@ -75,13 +75,13 @@ api.nvim_set_decoration_provider(draw_ns, {
           end_row = d.end_row,
           end_col = d.end_col,
           hl_eol = d.hl_eol,
-          hl_group = 'VM_Extend',
+          hl_group = 'VMExtend',
           priority = SELECTION,
           strict = false,
         })
       end
       for _, m in ipairs(api.nvim_buf_get_extmarks(buf, util.ns.heads, { top, 0 }, { bot + 1, 0 }, {})) do
-        cell(buf, draw_ns, m[2], m[3], 'VM_Cursor', true)
+        cell(buf, draw_ns, m[2], m[3], 'VMCursor', true)
       end
     end
     return false
@@ -107,7 +107,7 @@ function M.mark_primary()
   end
   local p = api.nvim_win_get_cursor(0)
   primary_buf = buf
-  cell(buf, primary_ns, p[1] - 1, p[2], 'VM_Mono', false)
+  cell(buf, primary_ns, p[1] - 1, p[2], 'VMMono', false)
 end
 
 --- After the mode changed: the primary's mark, and the lines of the session buffer drawn

@@ -432,7 +432,7 @@ Insert mode.
 - Cursor mode: motions move only the primary ('follow' is off); commands
   still apply to every region.
 - Extend mode: the other selections are set aside (drawn with
-  VM_Extend); motions and edits act on the current selection only,
+  VMExtend); motions and edits act on the current selection only,
   and ] / [ move to the next / previous selection. Turning the mode off, or
   switching to cursor mode, brings every selection back.
 - Insert mode (i, a, I, A): only the cursor you are on is edited; the others
@@ -570,15 +570,15 @@ does not prompt:
 ==============================================================================
 13. HIGHLIGHTS                                       *visual-multi-highlights*
 
-VM draws regions with v1's groups, on top of the native highlights:
+VM draws regions with these groups, on top of the native highlights:
 
-  *VM_Mono*     the cursor you are on, in cursor mode; cursors set aside in
+  *VMMono*    the cursor you are on, in cursor mode; cursors set aside in
               Single Region mode. Links to |hl-IncSearch|.
-  *VM_Extend*   the other selections in extend mode; selections set aside
+  *VMExtend*  the other selections in extend mode; selections set aside
               in Single Region mode. Links to |hl-PmenuSel|.
-  *VM_Cursor*   the moving ends of the other selections. Links to
+  *VMCursor*  the moving ends of the other selections. Links to
               |hl-Visual|.
-  *VM_Insert*   the other cursors in Insert mode. Links to |hl-DiffChange|.
+  *VMInsert*  the other cursors in Insert mode. Links to |hl-DiffChange|.
 
 The other cursors in cursor mode keep the native look (MCursor), and your
 own selection keeps |hl-Visual|. Pattern matches that are not selected use
@@ -587,7 +587,7 @@ own selection keeps |hl-Visual|. Pattern matches that are not selected use
 The links are defaults: a colorscheme or your config can set the groups, and
 VM keeps them. VM never changes a native group. Highlights combine, so give a
 group a foreground too if native's should not show through. For example: >lua
-    vim.api.nvim_set_hl(0, 'VM_Extend', { bg = '#005f87', fg = '#ffffff' })
+    vim.api.nvim_set_hl(0, 'VMExtend', { bg = '#005f87', fg = '#ffffff' })
 <
 
 ==============================================================================
@@ -632,6 +632,10 @@ Cursor, and the I ... Insert mode keys) have no action: those keys are native.
 (|visual-multi-actions|). A statusline that read `b:VM_Selection` reads
 |visual-multi-status()|.
 
+The highlight groups lost their underscore: `VM_Mono` is |VMMono|,
+`VM_Extend` is |VMExtend|, `VM_Cursor` is |VMCursor| and `VM_Insert` is
+|VMInsert|.
+
 Dropped ~
 
   VM registers, :VMRegisters, \\", persistent_registers
@@ -654,7 +658,7 @@ Dropped ~
                          restart with <C-n>
   Visual Subtract, Visual Reduce
                          natively, those keys run at every cursor
-  theme, :VMTheme        set the VM_* groups (|visual-multi-highlights|)
+  theme, :VMTheme        set the VM* groups (|visual-multi-highlights|)
   highlight_matches      unselected matches use |hl-Search|
   live_editing, :VMLive  native Insert mode is always live
   insert_special_keys, Insert mode remaps

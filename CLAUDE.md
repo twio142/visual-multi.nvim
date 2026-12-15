@@ -42,7 +42,7 @@ All code is in `lua/visual-multi/`.
 | `filters.lua` | Searching in an area, region filters, operators, Reselect Last, `:VMSearch` |
 | `commands/` | Commands on all regions: align, run, increment, text (case, transpose, ...), Ex tools |
 | `ex.lua` | The `:VM*` user commands |
-| `highlight.lua` | The `VM_*` highlight groups and unselected match highlights |
+| `highlight.lua` | The `VM*` highlight groups and unselected match highlights |
 | `status.lua` | `status()` for statuslines |
 | `log.lua` | Debug log (`setup({ debug = true })`, `:VMLog`) |
 | `util.lua` | Shared helpers |

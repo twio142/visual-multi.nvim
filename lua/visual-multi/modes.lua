@@ -113,7 +113,7 @@ end
 
 -- Single Region mode in extend mode. Native multicursor replays Visual motions at every
 -- selection whatever 'follow' is, so the other selections are set aside in
--- visual-multi.parked.visual (drawn with VM_Extend) and only the primary is a real
+-- visual-multi.parked.visual (drawn with VMExtend) and only the primary is a real
 -- selection. ]/[ swap it with the next/previous parked one; turning the mode off (or
 -- switching to cursor mode) brings them all back.
 
@@ -133,7 +133,7 @@ local function park_sel(buf, r)
   local id = api.nvim_buf_set_extmark(buf, util.ns.parked_sel, r.srow - 1, r.scol, {
     end_row = erow - 1,
     end_col = ecol,
-    hl_group = 'VM_Extend',
+    hl_group = 'VMExtend',
     strict = false,
     priority = 200,
   })
@@ -240,17 +240,17 @@ function M.sel_jump(s, dir)
 end
 
 -- Single Region mode in Insert mode: the other cursors are parked in visual-multi.parked
--- (drawn with VM_Mono) so only the primary is edited; <Tab>/<S-Tab> park the primary and
+-- (drawn with VMMono) so only the primary is edited; <Tab>/<S-Tab> park the primary and
 -- re-enter Insert mode at the next/previous parked cursor with the same command.
 
 --- Parks position { row, col } (1-based row).
 local function park(buf, row, col)
   local text = api.nvim_buf_get_lines(buf, row - 1, row, false)[1] or ''
-  local o = { hl_group = 'VM_Mono', strict = false, priority = 200 }
+  local o = { hl_group = 'VMMono', strict = false, priority = 200 }
   if col < #text then
     o.end_row, o.end_col = row - 1, col + require('visual-multi.regions').charlen(row, col)
   else
-    o.virt_text, o.virt_text_pos = { { ' ', 'VM_Mono' } }, 'overlay'
+    o.virt_text, o.virt_text_pos = { { ' ', 'VMMono' } }, 'overlay'
   end
   api.nvim_buf_set_extmark(buf, util.ns.parked, row - 1, col, o)
 end

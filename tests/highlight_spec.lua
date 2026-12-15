@@ -3,12 +3,12 @@
 
 local H = require('helpers')
 
-local GROUPS = { VM_Mono = 'IncSearch', VM_Extend = 'PmenuSel', VM_Cursor = 'Visual', VM_Insert = 'DiffChange' }
+local GROUPS = { VMMono = 'IncSearch', VMExtend = 'PmenuSel', VMCursor = 'Visual', VMInsert = 'DiffChange' }
 local COLORS = {
-  VM_Mono = 0x111111,
-  VM_Extend = 0x222222,
-  VM_Cursor = 0x333333,
-  VM_Insert = 0x444444,
+  VMMono = 0x111111,
+  VMExtend = 0x222222,
+  VMCursor = 0x333333,
+  VMInsert = 0x444444,
   Visual = 0x555555,
   MCursor = 0x666666,
   MCursorVisual = 0x777777,
@@ -61,12 +61,12 @@ describe('highlights', function()
 
   it_v2('keeps VM groups the user defined, and defines them again after :highlight clear', function()
     local c = H.child()
-    c:lua('vim.api.nvim_set_hl(0, "VM_Mono", { bg = 0x123456 })')
+    c:lua('vim.api.nvim_set_hl(0, "VMMono", { bg = 0x123456 })')
     c:cmd('doautocmd ColorScheme')
-    H.eq(hl(c, 'VM_Mono'), { bg = 0x123456 })
+    H.eq(hl(c, 'VMMono'), { bg = 0x123456 })
     c:cmd('highlight clear')
     c:cmd('doautocmd ColorScheme')
-    H.eq(hl(c, 'VM_Mono'), { link = 'IncSearch', default = true })
+    H.eq(hl(c, 'VMMono'), { link = 'IncSearch', default = true })
   end)
 
   it_v2('never changes the native groups', function()
@@ -90,35 +90,35 @@ describe('highlights', function()
     same('after the session')
   end)
 
-  it_v2('cursor mode: the primary is VM_Mono, the extra cursors native', function()
+  it_v2('cursor mode: the primary is VMMono, the extra cursors native', function()
     local c = colored()
     c:buf({ 'foo bar', 'foo bar' }, { 1, 0 })
     c:type('<C-Down>')
     -- Line 2 has the primary.
-    H.eq(cells(c, { { 1, 1 }, { 2, 1 }, { 2, 2 } }), { 'MCursor', 'VM_Mono', 0 })
+    H.eq(cells(c, { { 1, 1 }, { 2, 1 }, { 2, 2 } }), { 'MCursor', 'VMMono', 0 })
     c:type('l')
-    H.eq(cells(c, { { 1, 2 }, { 2, 1 }, { 2, 2 } }), { 'MCursor', 0, 'VM_Mono' })
+    H.eq(cells(c, { { 1, 2 }, { 2, 1 }, { 2, 2 } }), { 'MCursor', 0, 'VMMono' })
   end)
 
-  it_v2('extend mode: extra selections VM_Extend, their moving ends VM_Cursor, the primary Visual', function()
+  it_v2('extend mode: extra selections VMExtend, their moving ends VMCursor, the primary Visual', function()
     local c = colored()
     c:buf({ 'foo bar', 'foo bar' }, { 1, 0 })
     c:type('<C-Down>viw')
-    H.eq(cells(c, { { 1, 1 }, { 1, 2 }, { 1, 3 }, { 2, 1 }, { 2, 2 }, { 1, 5 } }), { 'VM_Extend', 'VM_Extend', 'VM_Cursor', 'Visual', 'Visual', 0 })
+    H.eq(cells(c, { { 1, 1 }, { 1, 2 }, { 1, 3 }, { 2, 1 }, { 2, 2 }, { 1, 5 } }), { 'VMExtend', 'VMExtend', 'VMCursor', 'Visual', 'Visual', 0 })
   end)
 
-  it_v2('Insert mode: the extra cursors are VM_Insert, the primary is not drawn', function()
+  it_v2('Insert mode: the extra cursors are VMInsert, the primary is not drawn', function()
     local c = colored()
     c:buf({ 'foo', 'foo' }, { 1, 0 })
     c:type('<C-Down>a')
-    H.eq(cells(c, { { 1, 2 }, { 2, 2 } }), { 'VM_Insert', 0 })
+    H.eq(cells(c, { { 1, 2 }, { 2, 2 } }), { 'VMInsert', 0 })
   end)
 
   it_v2('draws a cursor past the end of the line', function()
     local c = colored()
     c:buf({ 'foo', 'foo' }, { 1, 0 })
     c:type('<C-Down>A')
-    H.eq(cells(c, { { 1, 4 } }), { 'VM_Insert' })
+    H.eq(cells(c, { { 1, 4 } }), { 'VMInsert' })
   end)
 
   it_v2('draws nothing after the session', function()
@@ -145,7 +145,7 @@ describe('highlights', function()
     H.eq(groups(), { 'Search' })
   end)
 
-  it_v2('draws parked cursors in Single Region mode with VM_Mono', function()
+  it_v2('draws parked cursors in Single Region mode with VMMono', function()
     local c = H.child()
     c:buf({ 'a', 'a' }, { 1, 0 })
     c:type('<C-Down>[' .. H.L .. '<CR>iX<Tab>')
@@ -157,6 +157,6 @@ describe('highlights', function()
       end
       return out
     ]])
-    H.eq(groups, { 'VM_Mono' })
+    H.eq(groups, { 'VMMono' })
   end)
 end)
