@@ -276,6 +276,23 @@ describe('Run at cursors', function()
     c:expect_lines({ 'FOO FOO' })
   end)
 
+  -- which-key puts buffer-local triggers on prefixes such as g; they must not swallow the
+  -- command at any region.
+  it_v2('\\\\z runs gU at every selection despite a which-key trigger on g', function()
+    local c = H.child()
+    c:buf({ 'foo', 'foo', 'foo' }, { 1, 0 })
+    c:lua([[
+      _G.wk_hits = 0
+      for _, m in ipairs({ 'n', 'x' }) do
+        vim.keymap.set(m, 'g', function() _G.wk_hits = _G.wk_hits + 1 end, { buffer = true, nowait = true, desc = 'which-key-trigger' })
+      end
+    ]])
+    c:type('<C-n>nn' .. L .. 'zgU<CR>')
+    c:expect_lines({ 'FOO', 'FOO', 'FOO' })
+    H.eq(c:lua('return _G.wk_hits'), 0)
+    H.truthy(c:bufmap('x', 'g'), 'trigger put back')
+  end)
+
   it('\\\\Z repeats the last run command', function()
     local c = H.child()
     c:buf({ 'a b c', 'a b c' }, { 1, 0 })

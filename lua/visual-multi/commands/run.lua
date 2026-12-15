@@ -50,6 +50,17 @@ local function at_each(fn, once_per_line, state)
   if maps then
     require('visual-multi.keymaps').uninstall_session(s, {})
   end
+  -- which-key's buffer-local prefix triggers (on g, z, ...) would swallow the first command
+  -- run through :normal (e.g. gU), so they are taken out while the command runs.
+  local triggers = {}
+  for _, mode in ipairs({ 'n', 'x', 'o' }) do
+    for _, m in ipairs(api.nvim_buf_get_keymap(buf, mode)) do
+      if m.desc and m.desc:find('which-key-trigger', 1, true) then
+        triggers[#triggers + 1] = vim.fn.maparg(m.lhs, mode, false, true)
+        pcall(vim.keymap.del, mode, m.lhs, { buffer = buf })
+      end
+    end
+  end
   local seen = {}
   -- An error at one region (e.g. :s finding nothing on its line) does not stop the others;
   -- it is shown only when every region failed.
@@ -77,6 +88,11 @@ local function at_each(fn, once_per_line, state)
     end
   end)
   local ok, err = #errors == 0 or #errors < runs, errors[1]
+  for _, t in ipairs(triggers) do
+    if vim.tbl_isempty(vim.fn.maparg(t.lhs, t.mode, false, true)) then
+      pcall(vim.fn.mapset, t)
+    end
+  end
   if maps then
     require('visual-multi.keymaps').install_session(s, {})
   end
