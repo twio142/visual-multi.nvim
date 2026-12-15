@@ -45,6 +45,18 @@ function M.install()
   api.nvim_create_user_command('VMLog', open_log, { bar = true, desc = 'visual-multi: open the debug log' })
   api.nvim_create_user_command('VMClear', clear, { bar = true, range = true, desc = 'visual-multi: end the session and clear highlights' })
   api.nvim_create_user_command('VMDebug', debug, { bar = true, range = true, desc = 'visual-multi: show buffer mappings covered by the session' })
+  -- range = true: the '<,'> that typing : in extend mode inserts is accepted and ignored.
+  local function tool(name)
+    return function(ev)
+      require('visual-multi.commands.tools')[name](ev)
+    end
+  end
+  api.nvim_create_user_command('VMSort', tool('sort'), { range = true, nargs = '?', desc = 'visual-multi: sort region contents' })
+  api.nvim_create_user_command('VMQfix', tool('qfix'), { bar = true, bang = true, range = true, desc = 'visual-multi: quickfix list of regions' })
+  api.nvim_create_user_command('VMFilterRegions', tool('filter_regions'), { bang = true, range = true, nargs = '?', desc = 'visual-multi: keep regions matching a pattern' })
+  api.nvim_create_user_command('VMFilterLines', tool('filter_lines'), { bar = true, range = true, desc = 'visual-multi: edit the lines with regions in a scratch buffer' })
+  api.nvim_create_user_command('VMRegionsToBuffer', tool('regions_to_buffer'), { bar = true, range = true, desc = 'visual-multi: edit region contents in a scratch buffer' })
+  api.nvim_create_user_command('VMMassTranspose', tool('mass_transpose'), { bar = true, range = true, desc = 'visual-multi: swap the texts of the regions' })
 end
 
 return M

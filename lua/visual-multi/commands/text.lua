@@ -215,7 +215,9 @@ local function with_text()
   return list, index
 end
 
-local function write_texts(list, index, texts)
+--- Writes texts[i] over list[i], then rebuilds the regions on the new texts.
+--- @param extend? boolean selections or cursors; default: the current mode
+local function write_texts(list, index, texts, extend)
   local edits = {}
   for i, r in ipairs(list) do
     local e = normalize(r)
@@ -223,8 +225,9 @@ local function write_texts(list, index, texts)
     edits[i] = e
   end
   local out = M.replace(edits)
-  reselect(out, index)
+  reselect(out, index, nil, extend)
 end
+M.write_texts = write_texts
 
 --- Unbound by default: every region gets the text of the next one, the last gets the first's.
 function M.rotate()

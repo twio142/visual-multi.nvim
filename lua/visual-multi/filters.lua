@@ -288,14 +288,22 @@ end
 
 --- \\f in a session: keep the regions whose text matches a pattern. opts.type: 'match'
 --- (default), 'nomatch', or 'expr' (a Vim expression with %t, %n, %i, %N, true to keep).
+--- opts.list, opts.index and opts.extend give the regions instead of reading them (an Ex
+--- command runs after typing `:` ended Visual mode).
 function M.filter_regions(opts)
   if util.cascading() or not session.get() then
     return
   end
   opts = opts or {}
   local kind = opts.type or (opts.invert and 'nomatch') or 'match'
-  local list, index = regions.read()
-  local extend = util.visual_mode() ~= nil
+  local list, index = opts.list, opts.index
+  if not list then
+    list, index = regions.read()
+  end
+  local extend = opts.extend
+  if extend == nil then
+    extend = util.visual_mode() ~= nil
+  end
   local prompt = kind == 'expr' and 'Keep regions where: ' or 'Filter regions: '
   search.ask_pattern(opts, prompt, function(pat)
     local keep, primary = {}, nil

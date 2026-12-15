@@ -203,6 +203,12 @@ Everything else (`x X D Y J ~ & . <C-a> <C-x> a A i I o O c C d r R gu gU y p P 
 
 Every command accepts and ignores the `'<,'>` range that typing `:` in extend mode inserts, except `:VMSearch`, where a range is meaningful only when typed explicitly. `:VMSearch` adds its pattern to the session patterns. `:VMLive`, `:VMRegisters` and `:VMTheme` are removed.
 
+- Every command except `:VMSearch`, `:VMClear`, `:VMDebug` and `:VMLog` needs a session; outside one it warns and does nothing.
+- Typed in extend mode, a command acts on the selections there were before `:`, and leaves the session in extend mode when it keeps one. Native multicursor replays an Ex command at every cursor, and each replay sees its cursor's selection in `'<` and `'>`, so the command collects them and acts once the replays are done. Keys already typed after the command (a mapping, a macro) run before it acts.
+- `:VMSort`, `:VMMassTranspose` and `:VMRegionsToBuffer` need extend mode; `:VMRegionsToBuffer` also needs selections within one line.
+- `:VMQfix`, `:VMFilterLines` and `:VMRegionsToBuffer` end the session (as in v1). The scratch buffers open below; `:w` writes back only when the number of lines is unchanged, then closes the scratch window. After `:VMRegionsToBuffer`, the new texts are selected again in a new session.
+- `:VMFilterRegions` without a pattern asks for one.
+
 ## Configuration
 
 ```lua

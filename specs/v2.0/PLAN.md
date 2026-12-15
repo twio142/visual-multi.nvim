@@ -190,8 +190,15 @@ Gate (tests): batches 1 to 3, plus `ex_spec.lua` (all). This is the whole suite:
 
 Manual check:
 
-- Select some words, `:VMSort`, `:VMRegionsToBuffer`, edit, `:w`: the original buffer changes.
-- `:VMQfix` fills the quickfix list.
+Type `:` in extend mode for each; the `'<,'>` it inserts stays.
+
+1. `:VMSort`: select some words (`<C-n>` a few times), `:VMSort`: the words are sorted, still selected. `:VMSort 'N'` sorts numbers by value.
+2. `:VMMassTranspose`: `:%VMSearch foo`, then `:%VMSearch bar`, then `:VMMassTranspose`: every `foo` and `bar` swap.
+3. `:VMFilterRegions`: select several words, `:VMFilterRegions foo`: only those containing `foo` stay. `:VMFilterRegions! foo` keeps the others. `:VMFilterRegions` alone asks for a pattern.
+4. `:VMQfix`: the quickfix list has one entry per line with a region, and the session ends. `:VMQfix!` has one entry per region, with its column and text.
+5. `:VMRegionsToBuffer`: select some words, run it: a scratch window below lists them. Edit them, `:w`: the words in the original buffer change, the scratch window closes, and the new words are selected. Deleting a line before `:w` refuses to write.
+6. `:VMFilterLines`: with cursors or selections on some lines, run it: a scratch window lists those lines. Edit, `:w`: those lines change in the original buffer.
+7. Outside a session, `:VMSort` warns and does nothing.
 
 ## Batch 5: finish
 
