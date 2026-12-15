@@ -49,8 +49,9 @@ M.list = {
   S('toggle_mappings', '<leader><Space>', 'Toggle Visual-Multi mappings'),
   S('find_next', 'n', 'Find next match'),
   S('find_prev', 'N', 'Find previous match'),
-  S('goto_next', ']', 'Go to next region'),
-  S('goto_prev', '[', 'Go to previous region'),
+  -- nowait: ]x / [x mappings (]d, ]q, ...) would otherwise delay them by 'timeoutlen'.
+  vim.tbl_extend('force', S('goto_next', ']', 'Go to next region'), { nowait = true }),
+  vim.tbl_extend('force', S('goto_prev', '[', 'Go to previous region'), { nowait = true }),
   S('skip_region', 'q', 'Skip region'),
   S('remove_region', 'Q', 'Remove region'),
   S('remove_last_region', '<leader>q', 'Remove last region'),
@@ -192,7 +193,7 @@ local function session_maps(s, insert_only)
       local lhs = M.key_for(e, leader)
       if lhs then
         for _, mode in ipairs(modes) do
-          local rhs, o = M.callback(e.name), { desc = 'VM: ' .. e.desc }
+          local rhs, o = M.callback(e.name), { desc = 'VM: ' .. e.desc, nowait = e.nowait }
           if e.expr then
             local name = e.name
             rhs = function()
