@@ -37,6 +37,7 @@ return {
     'config_spec.lua leader > ',
     'config_spec.lua maps > ',
     'config_spec.lua show_warnings > ',
+    'config_spec.lua buffer mappings > ',
     'config_spec.lua statusline > ',
     'config_spec.lua debug > ',
     'ex_spec.lua :VMClear > ',

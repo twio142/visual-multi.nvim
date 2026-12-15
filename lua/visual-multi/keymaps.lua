@@ -172,12 +172,40 @@ end
 
 local installed = {} -- { mode, lhs } of the permanent maps
 
---- Is there a buffer-local mapping on lhs that VM did not make?
-local function taken(buf, mode, lhs)
-  local m = vim.fn.maparg(lhs, mode, false, true)
-  -- which-key's prefix triggers (buffer maps on keys like ] or g) give way to VM: which-key
-  -- never replaces an existing map and adds its trigger back when VM's map is gone.
-  return type(m) == 'table' and m.buffer == 1 and not (m.desc and (m.desc:find('^VM: ') or m.desc:find('which-key-trigger', 1, true)))
+--- The buffer-local mapping on lhs that VM did not make (maparg() dict), or nil.
+local function buffer_map(buf, mode, lhs)
+  local m
+  vim.api.nvim_buf_call(buf, function()
+    m = vim.fn.maparg(lhs, mode, false, true)
+  end)
+  if type(m) == 'table' and m.buffer == 1 and not (m.desc and m.desc:find('^VM: ')) then
+    return m
+  end
+end
+
+--- Sets a session map in s.buf. A buffer mapping already on the key is saved first and
+--- comes back when the session map is removed (restore()).
+local function set_map(s, m)
+  local key = m[1] .. ' ' .. m[2]
+  local old = buffer_map(s.buf, m[1], m[2])
+  if old and not s.covered[key] then
+    s.covered[key] = old
+  end
+  vim.keymap.set(m[1], m[2], m[3], vim.tbl_extend('force', m[4], { buffer = s.buf }))
+  s.maps[#s.maps + 1] = { m[1], m[2], m[5] }
+end
+
+--- Removes session map { mode, lhs } from s.buf and puts back the mapping it covered.
+local function del_map(s, mode, lhs)
+  pcall(vim.keymap.del, mode, lhs, { buffer = s.buf })
+  local key = mode .. ' ' .. lhs
+  local old = s.covered[key]
+  if old then
+    s.covered[key] = nil
+    vim.api.nvim_buf_call(s.buf, function()
+      pcall(vim.fn.mapset, old)
+    end)
+  end
 end
 
 --- Session keymaps, as { mode, lhs, rhs or callback, opts }.
@@ -228,41 +256,36 @@ local function session_maps(s, insert_only)
   return out
 end
 
---- Installs the buffer keymaps of session s, skipping keys with an existing buffer mapping.
+--- Installs the buffer keymaps of session s. Buffer mappings on the same keys (from other
+--- plugins or ftplugins) are covered for the session and restored when it ends.
 --- @param keep? table<string, true> action names to leave out (already installed)
 function M.install_session(s, keep)
-  local session = require('visual-multi.session')
-  local conflicts = {}
+  s.covered = s.covered or {}
   for _, m in ipairs(session_maps(s)) do
     if not (keep and m[5] and keep[m[5]]) then
-      if taken(s.buf, m[1], m[2]) then
-        conflicts[#conflicts + 1] = { m[1], m[2] }
-      else
-        local o = vim.tbl_extend('force', m[4], { buffer = s.buf })
-        vim.keymap.set(m[1], m[2], m[3], o)
-        s.maps[#s.maps + 1] = { m[1], m[2], m[5] }
-      end
+      set_map(s, m)
     end
   end
-  require('visual-multi.log').log('keymaps', 'installed %d buffer map(s) in b%d, skipped %d: %s', #s.maps, s.buf, #conflicts, conflicts)
-  if not keep then
-    session.conflicts = conflicts
-    if #conflicts > 0 then
-      local keys = vim.tbl_map(function(c) return c[1] .. ' ' .. c[2] end, conflicts)
-      require('visual-multi.util').warn('buffer mappings kept, VM keys skipped: ' .. table.concat(keys, ', ') .. ' (see :VMDebug)')
-    end
+  local covered = {}
+  for k, old in pairs(s.covered) do
+    covered[#covered + 1] = { k, old.desc or old.rhs or '<Lua callback>' }
   end
+  table.sort(covered, function(a, b) return a[1] < b[1] end)
+  require('visual-multi.session').covered = covered
+  require('visual-multi.log').log('keymaps', 'installed %d buffer map(s) in b%d, covering %d: %s', #s.maps, s.buf, #covered, covered)
 end
 
---- Removes the session keymaps of s, except the actions named in keep.
+--- Removes the session keymaps of s, except the actions named in keep, and restores the
+--- buffer mappings they covered.
 --- @param keep? table<string, true>
 function M.uninstall_session(s, keep)
   local left = {}
+  s.covered = s.covered or {}
   for _, m in ipairs(s.maps) do
     if keep and m[3] and keep[m[3]] then
       left[#left + 1] = m
     elseif vim.api.nvim_buf_is_valid(s.buf) then
-      pcall(vim.keymap.del, m[1], m[2], { buffer = s.buf })
+      del_map(s, m[1], m[2])
     end
   end
   s.maps = left
@@ -275,19 +298,17 @@ function M.refresh_insert(s)
     return
   end
   local left = {}
+  s.covered = s.covered or {}
   for _, m in ipairs(s.maps) do
     if m[1] == 'i' then
-      pcall(vim.keymap.del, m[1], m[2], { buffer = s.buf })
+      del_map(s, m[1], m[2])
     else
       left[#left + 1] = m
     end
   end
   s.maps = left
   for _, m in ipairs(session_maps(s, true)) do
-    if not taken(s.buf, m[1], m[2]) then
-      vim.keymap.set(m[1], m[2], m[3], vim.tbl_extend('force', m[4], { buffer = s.buf }))
-      s.maps[#s.maps + 1] = { m[1], m[2], m[5] }
-    end
+    set_map(s, m)
   end
 end
 

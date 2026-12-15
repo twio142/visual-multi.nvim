@@ -10,8 +10,8 @@ local M = {}
 --- [buf] = session state
 M.sessions = {}
 
---- Keymap conflicts found at the last session start: { mode, lhs }.
-M.conflicts = {}
+--- Buffer mappings covered by session keymaps at the last session start: { 'mode lhs', what }.
+M.covered = {}
 
 local busy = {} -- [buf] = true while VM itself changes cursors
 

@@ -139,7 +139,7 @@ describe(':VMClear', function()
 end)
 
 describe(':VMDebug', function()
-  it('lists keymap conflicts from the last session start', function()
+  it('lists the buffer mappings the last session covered (v1: the ones it skipped)', function()
     local c = H.child()
     c:buf({ 'foo foo' }, { 1, 0 })
     c:lua('vim.keymap.set("n", "q", "<Nop>", { buffer = true })')

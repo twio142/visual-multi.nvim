@@ -81,7 +81,7 @@ Tasks:
     - Search matches: place cursors at match starts, set `@/`, feed `gn` with the `t` flag (RESEARCH: Visual mode).
     - Arbitrary ranges: a temporary Lua mapping that is replayed at each cursor, looks up that cursor's target by position and feeds `v{n}l` with `nx`. Build this as one helper used by every later command that reshapes selections.
 - `session.lua`:
-    - Per-buffer state table keyed by buffer number: patterns, case, whole word, single region flag, saved `'follow'`, installed maps, conflicts.
+    - Per-buffer state table keyed by buffer number: patterns, case, whole word, single region flag, saved `'follow'`, installed maps, covered buffer maps.
     - Start: when a VM action makes the first extra cursor, or when a `CmdAtom` or `ModeChanged` autocmd finds cursors in a buffer without a session. Skip if `filesize_limit` is exceeded.
     - On start: save and set `'follow'`; install session keymaps (skip and record keys that already have a buffer-local map, warn unless `show_warnings = false`).
     - End: `<Esc>` in cursor or extend mode; no cursors left after a `CmdAtom` or `ModeChanged` (covers `CTRL-L`, cleared namespace, `:e!`); leaving Insert mode with `quit_after_leaving_insert_mode`.

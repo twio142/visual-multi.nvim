@@ -17,13 +17,13 @@ local function clear()
 end
 
 local function debug()
-  local conflicts = require('visual-multi.session').conflicts
-  if #conflicts == 0 then
-    print('visual-multi: no keymap conflicts at the last session start')
+  local covered = require('visual-multi.session').covered
+  if #covered == 0 then
+    print('visual-multi: no buffer mappings covered at the last session start')
     return
   end
-  local lines = { 'visual-multi: buffer mappings kept, VM keys skipped:' }
-  for _, c in ipairs(conflicts) do
+  local lines = { 'visual-multi: buffer mappings covered during the session (restored when it ends):' }
+  for _, c in ipairs(covered) do
     lines[#lines + 1] = ('  %s  %s'):format(c[1], c[2])
   end
   print(table.concat(lines, '\n'))
@@ -44,7 +44,7 @@ function M.install()
   end, { bang = true, range = true, nargs = '?', desc = 'visual-multi: select pattern matches in range' })
   api.nvim_create_user_command('VMLog', open_log, { bar = true, desc = 'visual-multi: open the debug log' })
   api.nvim_create_user_command('VMClear', clear, { bar = true, range = true, desc = 'visual-multi: end the session and clear highlights' })
-  api.nvim_create_user_command('VMDebug', debug, { bar = true, range = true, desc = 'visual-multi: show keymap conflicts' })
+  api.nvim_create_user_command('VMDebug', debug, { bar = true, range = true, desc = 'visual-multi: show buffer mappings covered by the session' })
 end
 
 return M

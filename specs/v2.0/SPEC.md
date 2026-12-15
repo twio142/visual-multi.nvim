@@ -51,7 +51,7 @@ Namespaces owned by v2.0:
 - A session also starts when cursors appear natively (`Q`, `zq`, `<C-LeftMouse>`, `gQ`, the API). The plugin checks after every `CmdAtom`.
 - No session starts in a buffer larger than `filesize_limit` bytes (when non-zero).
 - On start: save `'follow'` and set it on; install buffer keymaps. `'statusline'` is never touched.
-- Buffer keymaps never overwrite an existing buffer-local mapping. A conflicting key is skipped, a `WARN` notification is shown (unless `show_warnings = false`), and `:VMDebug` lists it. Exception: which-key's prefix triggers (desc `which-key-trigger`, on keys such as `]` and `[`) are replaced; which-key adds them back after the session.
+- Session keymaps always win. A buffer-local mapping already on a VM key (from a plugin, an ftplugin, which-key's prefix triggers) is saved when the session starts, covered while it runs, and restored when it ends (or when `\\<Space>` turns the VM maps off). `:VMDebug` lists what the last session covered.
 - Prompts work with UIs that ask in a window of their own (snacks.input, dressing): a command applies to the regions and mode it started with, and cancelling leaves the regions as they were.
 - With `add_cursor_at_pos_no_mappings`, a session started by Add Cursor At Pos installs no keymaps and leaves `'follow'` off, so the primary moves alone to place more cursors.
 - A session ends on `<Esc>` in cursor or extend mode, or when the cursors disappear by other means (`CTRL-L`, deleting the namespace, `:e!`). After every `CmdAtom` and on `ModeChanged`, the plugin checks whether `nvim.multicursor` is empty; if so, it ends the session. With `quit_after_leaving_insert_mode`, leaving Insert mode also ends it.
@@ -197,7 +197,7 @@ Everything else (`x X D Y J ~ & . <C-a> <C-x> a A i I o O c C d r R gu gU y p P 
 | `:VMFilterLines` | Scratch buffer of lines with regions; writing it updates the original lines |
 | `:VMRegionsToBuffer` | Scratch buffer of region contents; writing it updates the regions |
 | `:VMMassTranspose` | With two patterns, swap all occurrences of each |
-| `:VMDebug` | Show keymap conflicts from the last session start |
+| `:VMDebug` | Show the buffer mappings the last session covered |
 | `:VMLog` | Open the debug log (needs `debug = true`) |
 
 Every command accepts and ignores the `'<,'>` range that typing `:` in extend mode inserts, except `:VMSearch`, where a range is meaningful only when typed explicitly. `:VMSearch` adds its pattern to the session patterns. `:VMLive`, `:VMRegisters` and `:VMTheme` are removed.
@@ -337,6 +337,7 @@ Behaviour that intentionally differs from the Vimscript plugin. Each is covered 
 | Case Conversion Menu (`\\C` echoes a menu, then reads a key) | One keymap per conversion (`\\Cu`, `\\CU`, ...) with a `desc`, no menu |
 | Case Setting changes `'ignorecase'`/`'smartcase'` globally | Case Setting changes only the session's setting |
 | Goto Regex and Align Char echo `Find regex [n chars] >` | They read keys silently |
+| A VM key with a buffer-local mapping already on it is not mapped (unless in `g:VM_force_maps`), with a warning | VM's key is active during the session; the buffer mapping is restored when it ends. `force_maps` is not needed |
 | Run Ex (`\\x`) stops at the first line where the command fails (e.g. `:s` finding nothing) | It runs at every line; the error shows only when every line failed |
 
 ## Open questions
