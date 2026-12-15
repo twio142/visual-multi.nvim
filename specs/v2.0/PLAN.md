@@ -172,6 +172,11 @@ Manual check:
 - `\\N` with the prefilled `1/1/`: numbers prepended. Cancel the prompt: nothing happens, no message.
 - `\\z` then `dw` in cursor mode, and `\\z` then `U` in extend mode.
 - In extend mode, `S(` with nvim-surround wraps every selection (VM does not map `S`).
+- Every other key this batch adds, each once:
+    - Cursor mode: `\\>` (prompt `=`), `[count]\\<` (reads count characters), `\\Z`, `\\x` (e.g. `s/a/b/`), `\\X`, `\\@q`, `\\.`.
+    - Extend mode: `\\t`, `\\d`, `\\s` (prompt `,`), `\\e` (e.g. `%t . %i`), `\\n`, `\\0N`, `\\0n`, `\\-`, `\\+`, `<M-S-Left>`, `<M-S-Right>`, `R` (pattern, then replacement), `gc` over `foo Foo FOO`, `I`, `A`.
+    - Both modes: the other nine `\\C` conversions (`\\Cu`, `\\CC`, `\\Ct`, `\\Cc`, `\\CP`, `\\CS`, `\\C-`, `\\C.`, `\\C<Space>`).
+    - After moving the primary with `]`/`[`, `c` still changes every selection.
 
 ## Batch 4: Ex commands
 

@@ -254,23 +254,36 @@ function M.find_char(kind, opts)
   regions.apply(out, index)
 end
 
---- \\f in a session: keep the regions whose text matches a pattern (opts.invert: not matching).
+--- \\f in a session: keep the regions whose text matches a pattern. opts.type: 'match'
+--- (default), 'nomatch', or 'expr' (a Vim expression with %t, %n, %i, %N, true to keep).
 function M.filter_regions(opts)
   if util.cascading() or not session.get() then
     return
   end
-  local list = regions.read()
+  opts = opts or {}
+  local kind = opts.type or (opts.invert and 'nomatch') or 'match'
+  local list, index = regions.read()
   local extend = util.visual_mode() ~= nil
-  search.ask_pattern(opts, 'Filter regions: ', function(pat)
-    local keep = {}
-    for _, r in ipairs(list) do
+  local prompt = kind == 'expr' and 'Keep regions where: ' or 'Filter regions: '
+  search.ask_pattern(opts, prompt, function(pat)
+    local keep, primary = {}, nil
+    for i, r in ipairs(list) do
       local text = extend and r.text or line(r.srow)
-      local hit = vim.fn.match(text, pat) >= 0
-      if hit ~= (opts and opts.invert or false) then
+      local hit
+      if kind == 'expr' then
+        local ok, v = pcall(vim.fn.eval, require('visual-multi.commands.text').expand(pat, text, i - 1, #list))
+        hit = ok and v ~= 0 and v ~= false and v ~= ''
+      else
+        hit = (vim.fn.match(text, pat) >= 0) == (kind == 'match')
+      end
+      if hit then
         keep[#keep + 1] = r
+        if i == index then
+          primary = #keep
+        end
       end
     end
-    regions.apply(keep, #keep, true)
+    regions.apply(keep, primary or #keep, true)
   end)
 end
 

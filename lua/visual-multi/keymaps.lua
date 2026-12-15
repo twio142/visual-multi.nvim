@@ -99,7 +99,8 @@ M.list = {
   S('move_left', '<M-S-Left>', 'Move regions left', 'extend'),
   S('move_right', '<M-S-Right>', 'Move regions right', 'extend'),
   S('replace_pattern', 'R', 'Replace pattern in regions', 'extend'),
-  S('smart_case_change', 'gc', 'Smart case change', 'extend'),
+  -- An expression mapping returning 'c', like g/.
+  vim.tbl_extend('force', S('smart_case_change', 'gc', 'Smart case change', 'extend'), { expr = true }),
   S('insert_line_start', 'I', 'Insert at line start', 'extend'),
   S('insert_line_end', 'A', 'Insert at line end', 'extend'),
   S('select_cursor_down', '<M-C-Down>', 'Add selection down'),
