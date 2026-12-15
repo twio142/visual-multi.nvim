@@ -138,7 +138,8 @@ Shared keys. Extend mode is Visual mode, so session commands are also mapped in 
 | `select_operator` | `s` | `s{textobj}` reshapes every region |
 | `find_operator` | `m` | `m{textobj}` selects every pattern match inside |
 | `slash_search` | `g/` | `/` at every region |
-| `goto_regex` / `goto_regex_remove` | `\\g` / `\\G` | Reads `[count]` chars; searches only each cursor's line; `goto_regex_remove` removes regions without a match |
+| `find_char` / `find_char_back` / `till_char` / `till_char_back` | `f` / `F` / `t` / `T` | Read a character; every cursor moves (every selection extends) to the `[count]`th match on its own line. Lines without one keep their region, also when the primary's line has none (native `f` would then move no cursor). Sets the last character search, so `;` and `,` repeat it natively |
+| `goto_regex_remove` | `\\G` | Reads `[count]` chars; moves each region to the next match on its own line and removes the regions without one |
 | `case_setting` | `\\c` | Cycles smart, sensitive, ignore |
 | `toggle_whole_word` | `\\w` | |
 | `case_lower`, `case_upper`, `case_capitalize`, `case_title`, `case_camel`, `case_pascal`, `case_snake`, `case_snake_upper`, `case_dash`, `case_dot`, `case_space` | `\\Cu`, `\\CU`, `\\CC`, `\\Ct`, `\\Cc`, `\\CP`, `\\Cs`, `\\CS`, `\\C-`, `\\C.`, `\\C<Space>` | No menu is shown. Each conversion is its own buffer keymap with a `desc`, so which-key style plugins can list them |
@@ -255,7 +256,7 @@ vm.actions.<name>(opts?)
 
 | Action | Option |
 |---|---|
-| `start_regex_search`, `visual_regex`, `filter_regions`, `split_regions`, `align_regex`, `goto_regex`, `goto_regex_remove` | `pattern` |
+| `start_regex_search`, `visual_regex`, `filter_regions`, `split_regions`, `align_regex`, `goto_regex_remove` | `pattern` |
 | `filter_regions` | `type = 'match'\|'nomatch'\|'expr'` (default `'match'`) |
 | `align_char` | `chars` (string, one character per alignment pass) |
 | `transform_regions` | `expr` |
@@ -274,7 +275,7 @@ vm.actions.<name>(opts?)
 - v2.0 never uses `:echo`. Commands show no hints: no infoline, no "pattern updated", no case-setting message. Session state is read from `status()`.
 - `vim.notify` is used only for warnings (`WARN`, unless `show_warnings = false`), errors (`ERROR`) and `Exited Visual-Multi.` (`INFO`, unless `silent_exit`).
 - Every prompt (Numbers, Transform Regions, Split Regions, Filter Regions, Align Regex, Start Regex Search, Visual Regex, Replace Pattern, Run, Run Ex) uses `vim.ui.input`, so it appears wherever the user's UI shows inputs. A prefilled value is passed as `default`. Cancelling does nothing and shows no message.
-- Commands that read keys instead of a line (`align_char` and `goto_regex`/`goto_regex_remove` read `[count]` characters; `select_operator`/`find_operator` read a text object; Run Macro reads a register) read them with `getcharstr()` like `f` does, and show nothing. v1 echoed a hint such as `Find regex [1 char] >`. `<Esc>` cancels silently.
+- Commands that read keys instead of a line (`align_char` and `goto_regex_remove` read `[count]` characters; `select_operator`/`find_operator` read a text object; Run Macro reads a register) read them with `getcharstr()` like `f` does, and show nothing. v1 echoed a hint such as `Find regex [1 char] >`. `<Esc>` cancels silently.
 
 ## Highlights
 
@@ -299,6 +300,7 @@ v2.0 defines no highlight groups and never changes the native ones. Everything u
 | Surround `S` (and v1's `ys`/`ds`/`cs` handling at cursors) | Decided: the user's surround plugin replays natively at every cursor and selection (checked with nvim-surround); VM does not map `S` |
 | Single Select h / l (`<M-Left>` / `<M-Right>`), Select l / h (`<S-Right>` / `<S-Left>`), Select j / k (`<S-Down>` / `<S-Up>` in a session), Select w, b, e, ge, E, BBW (unbound) | Decided: `v` plus the motion does the same now that motions cross lines |
 | Show Infoline `\\l` and the automatic infoline | Decided: no hints; `status()` has the same information |
+| Goto Regex `\\g` | Decided: `f`/`F`/`t`/`T` in a session do the same; `\\G` stays, since it also removes cursors without a match |
 | Rewrite Last Search `\\r`, Search Menu `\\S` | Decided: not needed; to search for different text, restart with `<C-n>` |
 | Visual Subtract `\\s`, Visual Reduce `\\r` (Visual mode in a session) | Decided: they need one plain Visual selection on top of the regions (v1: `V`/`<C-v>`/`gv` in a session); natively those keys cascade to every cursor |
 | `set_statusline` option, VM's own statusline | Decided: v2.0 never touches `'statusline'`; statusline plugins read `status()` |

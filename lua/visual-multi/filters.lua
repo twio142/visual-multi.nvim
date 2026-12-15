@@ -127,12 +127,13 @@ local function read_chars(n)
   return out
 end
 
---- \\g and \\G: move each region to the next match of the typed characters on its line.
+--- \\G: move each region to the next match of the typed characters on its line, and
+--- remove the regions without one (remove = false keeps them; only used from Lua).
 function M.goto_regex(remove, opts)
   if util.cascading() or not session.get() then
     return
   end
-  local chars = read_chars(util.count(opts))
+  local chars = opts and opts.pattern or read_chars(util.count(opts))
   if not chars then
     return
   end
@@ -158,6 +159,99 @@ function M.goto_regex(remove, opts)
   end
   table.sort(out, function(a, b) return util.before({ a.srow, a.scol }, { b.srow, b.scol }) end)
   regions.apply(out, math.max(primary, 1), true)
+end
+
+--- Start byte of the character that ends at exclusive end `ecol` on `text`.
+local function last_start(text, ecol)
+  if ecol <= 0 then
+    return 0
+  end
+  return ecol - 1 + vim.str_utf_start(text, ecol)
+end
+
+--- f / F / t / T in a session: every cursor moves (every selection extends) to the
+--- [count]th `char` on its own line. Lines without a match keep their region, also
+--- when the primary's line has none (native f would then move no cursor at all).
+--- @param kind 'f'|'F'|'t'|'T'
+function M.find_char(kind, opts)
+  if util.cascading() or not session.get() then
+    return
+  end
+  local ch = opts and opts.char or vim.fn.getcharstr()
+  if ch == '\27' or ch == '' then
+    return
+  end
+  local forward = kind == 'f' or kind == 't'
+  local till = kind == 't' or kind == 'T'
+  vim.fn.setcharsearch({ char = ch, forward = forward and 1 or 0, ['until'] = till and 1 or 0 })
+  local count = util.count(opts)
+  local list, index = regions.read()
+  local extend = util.visual_mode() ~= nil
+  local out = {}
+  for _, r in ipairs(list) do
+    local text = line(r.srow)
+    local head, anchor
+    if extend then
+      local last = { r.erow, last_start(line(r.erow), r.ecol) }
+      if r.backward then
+        head, anchor = { r.srow, r.scol }, last
+      else
+        head, anchor = last, { r.srow, r.scol }
+      end
+      text = line(head[1])
+    else
+      head = { r.srow, r.scol }
+    end
+    -- Byte columns of every occurrence of ch on the head's line.
+    local cols, from = {}, 1
+    while true do
+      local s = text:find(ch, from, true)
+      if not s then
+        break
+      end
+      cols[#cols + 1] = s - 1
+      from = s + 1
+    end
+    local target
+    if forward then
+      local n = 0
+      for _, col in ipairs(cols) do
+        if col > head[2] + (till and #ch or 0) then
+          n = n + 1
+          if n == count then
+            target = till and last_start(text, col) or col
+            break
+          end
+        end
+      end
+    else
+      local n = 0
+      for i = #cols, 1, -1 do
+        local col = cols[i]
+        if col + (till and #ch or 0) < head[2] then
+          n = n + 1
+          if n == count then
+            target = till and (col + #ch) or col
+            break
+          end
+        end
+      end
+    end
+    if not target then
+      out[#out + 1] = r
+    elseif not extend then
+      out[#out + 1] = { srow = head[1], scol = target, erow = head[1], ecol = target }
+    else
+      local new = { head[1], target }
+      local a, b = anchor, new
+      local backward = util.before(new, anchor)
+      if backward then
+        a, b = new, anchor
+      end
+      out[#out + 1] = { srow = a[1], scol = a[2], erow = b[1], ecol = b[2] + regions.charlen(b[1], b[2]), backward = backward }
+    end
+  end
+  regions.apply(out, index)
 end
 
 --- \\f in a session: keep the regions whose text matches a pattern (opts.invert: not matching).

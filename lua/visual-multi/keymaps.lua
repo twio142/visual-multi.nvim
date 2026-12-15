@@ -61,7 +61,10 @@ M.list = {
   -- An expression mapping returning '/', so native multicursor replays the whole search
   -- (with the typed pattern) at every cursor.
   vim.tbl_extend('force', S('slash_search', 'g/', 'Search at every region'), { expr = true }),
-  S('goto_regex', '<leader>g', 'Go to regex on each line'),
+  S('find_char', 'f', 'Find character on each line'),
+  S('find_char_back', 'F', 'Find character backward on each line'),
+  S('till_char', 't', 'Till character on each line'),
+  S('till_char_back', 'T', 'Till character backward on each line'),
   S('goto_regex_remove', '<leader>G', 'Go to regex, remove regions without match'),
   S('case_setting', '<leader>c', 'Cycle case setting'),
   S('toggle_whole_word', '<leader>w', 'Toggle whole word'),

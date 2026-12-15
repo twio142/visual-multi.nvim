@@ -118,8 +118,8 @@ Manual check:
 
 Tasks:
 
-- Actions: `start_regex_search`, `visual_regex`, `visual_find`, `visual_add`, `visual_cursors` (linewise at column 0, blockwise at the left column), `add_cursor_by_motion`, `select_cursor_down`, `select_cursor_up`, `remove_last_region`, `remove_every_n_regions`, `one_per_line`, `merge_regions`, `goto_regex`, `goto_regex_remove` (only each cursor's line), `select_operator`, `find_operator`, `slash_search`, `reselect_last`, `toggle_single_region`, `insert_next`, `insert_prev`.
-- Key reads (`goto_regex`, the operators) use `getcharstr()` and show nothing; `<Esc>` cancels.
+- Actions: `start_regex_search`, `visual_regex`, `visual_find`, `visual_add`, `visual_cursors` (linewise at column 0, blockwise at the left column), `add_cursor_by_motion`, `select_cursor_down`, `select_cursor_up`, `remove_last_region`, `remove_every_n_regions`, `one_per_line`, `merge_regions`, `goto_regex_remove` (only each cursor's line), `select_operator`, `find_operator`, `slash_search`, `reselect_last`, `toggle_single_region`, `insert_next`, `insert_prev`.
+- Key reads (`goto_regex_remove`, the operators) use `getcharstr()` and show nothing; `<Esc>` cancels.
 - `reselect_last`: outside a session restore `visual-multi.last`; in a cursor-mode session restore the regions saved at the last switch out of extend mode.
 - `reselect_first` option.
 - Single Region mode: follow off while on. In Insert mode, `<Tab>`/`<S-Tab>` move the other cursors to `visual-multi.parked` (drawn with `MCursor`), jump the primary to the next one and re-enter Insert mode with the same command (`i`, `a`, `I`, `A`). `single_mode_auto_reset` turns the mode off when Insert mode is left after `<Tab>`. Restore parked cursors when the mode ends.
@@ -140,7 +140,7 @@ Manual check:
 
 - Select a few lines with `V`, `\\c`: one cursor per line at column 0. Same with `<C-v>`: cursors at the block's left column.
 - `vjj\\/` then a regex: every match inside is selected. The prompt appears where your UI puts `vim.ui.input`.
-- `\\g` then `=`: every cursor jumps to the next `=` on its own line; nothing is echoed while it waits for the key.
+- `\\G` then `=`: every cursor jumps to the next `=` on its own line, cursors on lines without one are removed; nothing is echoed while it waits for the key. (`\\g` is dropped: `f=` in a session does the same, also when the primary's line has no `=`.)
 - `\\<CR>`, then `i`, type, `<Tab>`: only one cursor is edited at a time, the others stay visible, and leaving Insert mode turns Single Region mode off.
 - End a session, then `\\gS`: the last regions come back.
 
