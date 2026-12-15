@@ -316,6 +316,15 @@ describe('Run at cursors', function()
   end)
 end)
 
+describe('Run Ex', function()
+  it_v2('\\\\x goes on past lines where the command fails', function()
+    local c = H.child()
+    c:buf({ 'a', 'x', 'a' }, { 1, 0 })
+    c:type('2<C-Down>' .. L .. 'xs/a/b/<CR>')
+    c:expect_lines({ 'b', 'x', 'b' })
+  end)
+end)
+
 -- The Tools Menu is dropped: its items are separate commands, and region info is status().regions.
 describe('Tools Menu', function()
   it_v2('is not a session keymap', function()

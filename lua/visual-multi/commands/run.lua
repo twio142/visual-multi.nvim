@@ -42,17 +42,24 @@ local function at_each(fn, once_per_line)
     require('visual-multi.keymaps').uninstall_session(s, {})
   end
   local seen = {}
-  local ok, err = pcall(session.busy, buf, function()
+  -- An error at one region (e.g. :s finding nothing on its line) does not stop the others;
+  -- it is shown only when every region failed.
+  local errors, runs = {}, 0
+  pcall(session.busy, buf, function()
     for i = #list, 1, -1 do
       local p = api.nvim_buf_get_extmark_by_id(buf, tmp, marks[i][1], {})
       if not (once_per_line and seen[list[i].srow]) then
+        runs = runs + 1
         api.nvim_win_set_cursor(0, { p[1] + 1, p[2] })
         if extend then
           local e = api.nvim_buf_get_extmark_by_id(buf, tmp, marks[i][2], {})
           vim.cmd('normal! v')
           api.nvim_win_set_cursor(0, { e[1] + 1, regions.last_char(e[1] + 1, math.max(e[2], p[2] + 1)) })
         end
-        fn(list[i])
+        local ok, err = pcall(fn, list[i])
+        if not ok then
+          errors[#errors + 1] = err
+        end
         util.exit_visual()
       end
       if once_per_line then
@@ -60,6 +67,7 @@ local function at_each(fn, once_per_line)
       end
     end
   end)
+  local ok, err = #errors == 0 or #errors < runs, errors[1]
   if maps then
     require('visual-multi.keymaps').install_session(s, {})
   end

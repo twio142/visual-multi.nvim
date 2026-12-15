@@ -337,6 +337,7 @@ Behaviour that intentionally differs from the Vimscript plugin. Each is covered 
 | Case Setting changes `'ignorecase'`/`'smartcase'` globally | Case Setting changes only the session's setting |
 | Goto Regex and Align Char echo `Find regex [n chars] >` | They read keys silently |
 
+| Run Ex (`\\x`) stops at the first line where the command fails (e.g. `:s` finding nothing) | It runs at every line; the error shows only when every line failed |
 ## Open questions
 
 None.
