@@ -7,6 +7,7 @@ M.defaults = {
   default_mappings = true,
   mouse_mappings = false,
   maps = {},
+  case_conversion_prefix = '<leader>C',
   custom_remaps = {},
   custom_noremaps = {},
   custom_motions = {},

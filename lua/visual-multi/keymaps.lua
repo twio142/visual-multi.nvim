@@ -167,6 +167,14 @@ function M.key_for(e, leader)
       return nil
     end
   end
+  -- The case conversions are on case_conversion_prefix + their letter ('' unmaps them).
+  if e.name:find('^case_') and e.name ~= 'case_setting' and key:find('^<leader>C') then
+    local prefix = opts.case_conversion_prefix
+    if prefix == '' then
+      return nil
+    end
+    key = prefix .. key:sub(#'<leader>C' + 1)
+  end
   return (key:gsub('<leader>', function() return leader end))
 end
 

@@ -220,6 +220,7 @@ require('visual-multi').setup({
   default_mappings = true,
   mouse_mappings = false,
   maps = {},                      -- { select_operator = 'gs' }; false or '' disables
+  case_conversion_prefix = '<leader>C', -- prefix of every case_* conversion key; '' disables; maps wins
   custom_remaps = {},             -- { ['<C-p>'] = 'N' }: key -> VM key
   custom_noremaps = {},           -- { ['=='] = '==' }: key -> normal! keys at all cursors
   custom_motions = {},            -- { h = 'l', l = 'h' }

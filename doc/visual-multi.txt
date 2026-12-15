@@ -95,6 +95,7 @@ Defaults:
       default_mappings = true,
       mouse_mappings = false,
       maps = {},
+      case_conversion_prefix = '<leader>C',
       custom_remaps = {},
       custom_noremaps = {},
       custom_motions = {},
@@ -132,6 +133,13 @@ mouse_mappings                           *visual-multi-opt-mouse_mappings*
 maps                                               *visual-multi-opt-maps*
     Changes keys by action name: `{ select_operator = 'gs' }`. `false` or ''
     removes the keymap. The names are those of the keymap tables below.
+
+case_conversion_prefix           *visual-multi-opt-case_conversion_prefix*
+    The keys before the letter of every case conversion (`case_lower` on
+    prefix + `u`, `case_camel` on prefix + `c`, ...). `<leader>` in it is
+    the buffer leader. '' removes them all. A case conversion set in `maps`
+    keeps the key given there. For example, `case_conversion_prefix = 'gm'`
+    puts them on `gmu`, `gmU`, `gmc`, ...
 
 custom_remaps                             *visual-multi-opt-custom_remaps*
     Session keys that run a VM key (recursively): `{ ['<C-p>'] = 'N' }`.
@@ -376,7 +384,7 @@ Editing ~
   alpha_decrease        \\<C-x>        ('nrformats' with alpha)
 
 Case conversion (each converts every selection, or the word under every
-cursor) ~
+cursor; |visual-multi-opt-case_conversion_prefix| moves `\\C`) ~
   case_lower       \\Cu        lower case
   case_upper       \\CU        UPPER CASE
   case_capitalize  \\CC        Capitalize
