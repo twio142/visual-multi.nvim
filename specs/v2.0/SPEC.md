@@ -225,7 +225,7 @@ require('visual-multi').setup({
 })
 ```
 
-With `debug = true`, every `setup()` call starts a fresh log at `stdpath('log') .. '/visual-multi.log'`. Each line has the time, milliseconds since the log started, a tag, the mode, `*` while a command is being repeated at another cursor, and the buffer. It records typed keys, every action with the regions before and after it, session start and end, buffer keymaps installed or skipped, `CmdAtom` and mode changes while cursors exist, the selections made at each cursor, keys the plugin feeds, warnings, and errors with a traceback. `:VMLog` opens the log in a split.
+With `debug = true`, the plugin appends to `stdpath('log') .. '/visual-multi.log'`, starting the file over once it passes 5 MB. Each line has the Neovim process id, the time, milliseconds since the log started, a tag, the mode, `*` while a command is being repeated at another cursor, and the buffer. It records typed keys, every action with the regions before and after it, session start and end, buffer keymaps installed or skipped, `CmdAtom` and mode changes while cursors exist, the selections made at each cursor, keys the plugin feeds, warnings, and errors with a traceback. `:VMLog` opens the log in a split.
 
 `maps` keys are action names (snake_case, as in the keymap tables); v1's names such as `'Select Operator'` are not accepted. Unknown keys, and unknown action names in `maps` (including dropped commands and v1 names), produce a warning through `vim.notify` with level `WARN`. Calling `setup()` again replaces the configuration and keymaps without duplicating anything.
 

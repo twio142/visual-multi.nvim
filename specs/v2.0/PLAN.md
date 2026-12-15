@@ -31,7 +31,7 @@ Then, in your lazy.nvim spec for this plugin, while testing:
 }
 ```
 
-`debug = true` logs what the plugin does to `~/.local/state/nvim/visual-multi.log` (`:VMLog` opens it). The log starts fresh each time Neovim starts, so when something goes wrong, say what you did and Claude reads the log.
+`debug = true` logs what the plugin does to `visual-multi.log` in `stdpath('log')` (`:VMLog` opens it). Every Neovim adds to the same file and marks its lines with its process id; the file starts over once it passes 5 MB. When something goes wrong, say what you did and Claude reads the log.
 
 Your `g:VM_*` settings are ignored by v2. Translate the ones you use into the `setup()` table (SPEC: Configuration); unknown keys produce a warning, so typos show up. Point your lualine component at `require('visual-multi').status()` instead of `vim.b.VM_Selection`.
 

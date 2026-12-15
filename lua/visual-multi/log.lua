@@ -1,5 +1,5 @@
 -- Debug log: setup({ debug = true }) writes what the plugin does to stdpath('log')/visual-multi.log.
--- Each line: time, ms since start, tag, [mode, '*' while cascading, buffer], message.
+-- Each line: process id, time, ms since start, tag, [mode, '*' while cascading, buffer], message.
 
 local api = vim.api
 
@@ -35,7 +35,8 @@ function M.log(tag, msg, ...)
     msg = msg:format(unpack(args, 1, select('#', ...)))
   end
   local casc = vim.v.cascading
-  local line = ('%s %9.1f %-8s [%s%s b%d] %s\n'):format(
+  local line = ('%d %s %9.1f %-8s [%s%s b%d] %s\n'):format(
+    vim.fn.getpid(),
     os.date('%H:%M:%S'),
     (vim.uv.hrtime() - t0) / 1e6,
     tag,
@@ -85,7 +86,7 @@ function M.state()
   return ('%d region(s): %s%s'):format(#list, table.concat(parts, ' '), extra)
 end
 
---- Turns logging on or off. Turning it on starts a fresh log file.
+--- Turns logging on or off.
 function M.enable(on)
   if on == M.on then
     return
@@ -100,7 +101,8 @@ function M.enable(on)
     return
   end
   vim.fn.mkdir(vim.fn.fnamemodify(M.path, ':h'), 'p')
-  fh = io.open(M.path, 'w')
+  -- Appends, so several Neovims can share the file; starts over once it is large.
+  fh = io.open(M.path, vim.fn.getfsize(M.path) > 5e6 and 'w' or 'a')
   if not fh then
     M.on = false
     vim.notify('visual-multi: cannot write the debug log ' .. M.path, vim.log.levels.ERROR)
