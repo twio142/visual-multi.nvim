@@ -298,7 +298,8 @@ end
 --- @param list table[] regions or ranges, in buffer order
 --- @param primary integer
 --- @param command? boolean the list is the result of a command: reselect_first applies
-function M.apply(list, primary, command)
+--- @param extend? boolean selections (true) or cursors (false); default: the current mode
+function M.apply(list, primary, command, extend)
   local session = require('visual-multi.session')
   if #list == 0 then
     return session.stop()
@@ -307,7 +308,10 @@ function M.apply(list, primary, command)
     primary = 1
   end
   primary = math.max(1, math.min(primary, #list))
-  if util.visual_mode() then
+  if extend == nil then
+    extend = util.visual_mode() ~= nil
+  end
+  if extend then
     M.select(M.ranges(list), primary)
   else
     M.set_cursors(vim.tbl_map(function(r) return { r.srow, r.scol } end, list), primary)

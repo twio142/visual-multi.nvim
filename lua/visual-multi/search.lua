@@ -360,14 +360,17 @@ function M.visual_all(opts)
   select_every(s, { list[index] }, 1)
 end
 
---- Asks for a pattern (opts.pattern skips the prompt) and calls fn(pattern).
+--- Asks for a pattern (opts.pattern skips the prompt) and calls fn(pattern, state), with the
+--- regions and mode from before the prompt (see util.input). fn returns true when it
+--- rebuilt the regions.
 function M.ask_pattern(opts, prompt, fn)
   if opts and opts.pattern then
-    return fn(opts.pattern)
+    local list, index = regions.read()
+    return fn(opts.pattern, { list = list, index = index, extend = util.visual_mode() ~= nil, restore = function() end })
   end
-  vim.ui.input({ prompt = prompt }, function(input)
+  util.input({ prompt = prompt }, function(input, state)
     if input and input ~= '' then
-      fn(input)
+      return fn(input, state)
     end
   end)
 end
@@ -377,10 +380,11 @@ function M.start_regex_search(opts)
   if util.cascading() then
     return
   end
-  M.ask_pattern(opts, 'Pattern: ', function(pat)
+  M.ask_pattern(opts, 'Pattern: ', function(pat, state)
     local s = session.get()
-    local cur = api.nvim_win_get_cursor(0)
+    local list, index = state.list, state.index
     if not s then
+      local cur = { list[index].srow, list[index].scol }
       s = ensure()
       if not s then
         return
@@ -389,26 +393,28 @@ function M.start_regex_search(opts)
       local m = next_match(M.matches(s), { cur[1], cur[2] - 1 }, 1, {})
       if not m then
         session.stop(s.buf)
-        return
+        return true
       end
       record(m)
-      return regions.select({ m }, 1)
+      regions.select({ m }, 1)
+      return true
     end
     M.add_pattern(s, pat)
     local tmp = { patterns = { pat }, case = s.case }
-    local list, index = regions.read()
     local m = next_match(M.matches(tmp), { list[index].srow, list[index].scol }, 1, starts(list))
     if not m then
       return
     end
     record(m)
-    if util.visual_mode() then
+    if state.extend then
       list[#list + 1] = m
-      return regions.select(regions.ranges(list), #list)
+      regions.select(regions.ranges(list), #list)
+      return true
     end
     local positions = vim.tbl_map(function(r) return { r.srow, r.scol } end, list)
     positions[#positions + 1] = { m.srow, m.scol }
     regions.set_cursors(positions, #positions)
+    return true
   end)
 end
 

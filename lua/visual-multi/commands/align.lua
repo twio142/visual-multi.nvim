@@ -144,13 +144,13 @@ function M.align_regex(opts)
   if skip() then
     return
   end
-  local list, index = regions.read()
-  require('visual-multi.search').ask_pattern(opts, 'Align to pattern: ', function(pat)
-    local out, primary = move_cursors(list, index, function(l, col)
+  require('visual-multi.search').ask_pattern(opts, 'Align to pattern: ', function(pat, state)
+    local out, primary = move_cursors(state.list, state.index, function(l, col)
       local m = vim.fn.matchstrpos(l, pat, col)
       return m[2] >= 0 and m[2] or nil
     end, true)
     finish(out, primary)
+    return true
   end)
 end
 

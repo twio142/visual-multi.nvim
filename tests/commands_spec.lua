@@ -316,6 +316,60 @@ describe('Run at cursors', function()
   end)
 end)
 
+-- Prompt UIs like snacks.input ask in a floating window and answer later, after Visual mode
+-- was left. Commands must still apply to the regions they were started on.
+describe('prompt in a window of its own', function()
+  local function window_input(c, answers)
+    c:lua([[
+      local answers = ...
+      vim.ui.input = function(opts, on_confirm)
+        local buf = vim.api.nvim_create_buf(false, true)
+        local win = vim.api.nvim_open_win(buf, true, { relative = 'editor', row = 1, col = 1, width = 20, height = 1 })
+        vim.schedule(function()
+          vim.api.nvim_win_close(win, true)
+          on_confirm(table.remove(answers, 1))
+        end)
+      end
+    ]], answers)
+  end
+
+  it_v2('\\\\e transforms every selection', function()
+    local c = words({ '1 x', '2 x' })
+    window_input(c, { '%n * 10' })
+    c:type(L .. 'e')
+    c:expect_lines({ '10 x', '20 x' })
+    c:expect_mode('v')
+    c:expect_texts({ '10', '20' })
+  end)
+
+  it_v2('R replaces a pattern inside every selection', function()
+    local c = H.child()
+    c:buf({ 'foo-bar x foo-bar' }, { 1, 0 })
+    c:type(L .. '/foo-bar<CR>n')
+    window_input(c, { '-', '_' })
+    c:type('R')
+    c:expect_lines({ 'foo_bar x foo_bar' })
+  end)
+
+  it_v2('\\\\z runs a Visual command on every selection', function()
+    local c = H.child()
+    c:buf({ 'foo foo' }, { 1, 0 })
+    c:type('<C-n>n')
+    window_input(c, { '~' })
+    c:type(L .. 'z')
+    c:expect_lines({ 'FOO FOO' })
+  end)
+
+  it_v2('cancelling keeps the selections', function()
+    local c = words({ 'foo', 'bar' })
+    window_input(c, {})
+    c:type(L .. 'e')
+    c:expect_lines({ 'foo', 'bar' })
+    c:expect_mode('v')
+    c:expect_texts({ 'foo', 'bar' })
+  end)
+end)
+
 describe('Run Ex', function()
   it_v2('\\\\x goes on past lines where the command fails', function()
     local c = H.child()

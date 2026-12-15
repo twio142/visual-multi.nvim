@@ -87,6 +87,7 @@ function M.visual_regex(opts)
   local area = visual_area()
   search.ask_pattern(opts, 'Pattern: ', function(pat)
     select_in(area, pat)
+    return true
   end)
 end
 
@@ -283,7 +284,8 @@ function M.filter_regions(opts)
         end
       end
     end
-    regions.apply(keep, primary or #keep, true)
+    regions.apply(keep, primary or #keep, true, extend)
+    return true
   end)
 end
 

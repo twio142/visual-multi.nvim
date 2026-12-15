@@ -243,6 +243,23 @@ api.nvim_create_autocmd({ 'WinLeave', 'BufLeave' }, {
   end,
 })
 
+--- Skips the restore of the selections when coming back to buf: a command answered from a
+--- prompt window rebuilds them itself. Called when the answer arrives (cancels a restore
+--- already scheduled, and one still to come), and again with `done` once back in the window.
+function M.cancel_restore(buf, done)
+  local s = M.sessions[buf]
+  if not s then
+    return
+  end
+  s.restore_seq = (s.restore_seq or 0) + 1
+  if done then
+    s.skip_restore = nil
+    s.restore = nil
+  else
+    s.skip_restore = true
+  end
+end
+
 api.nvim_create_autocmd({ 'WinEnter', 'BufEnter' }, {
   group = group,
   callback = function()
@@ -253,8 +270,13 @@ api.nvim_create_autocmd({ 'WinEnter', 'BufEnter' }, {
     end
     local r = s.restore
     s.restore = nil
+    if s.skip_restore then
+      return
+    end
+    s.restore_seq = (s.restore_seq or 0) + 1
+    local seq = s.restore_seq
     vim.schedule(function()
-      if M.sessions[buf] ~= s or api.nvim_get_current_buf() ~= buf or util.visual_mode() then
+      if M.sessions[buf] ~= s or s.restore_seq ~= seq or api.nvim_get_current_buf() ~= buf or util.visual_mode() then
         return
       end
       log.log('session', 'back in the buffer, restoring %d selection(s)', #r.ranges)

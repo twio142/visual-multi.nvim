@@ -23,11 +23,20 @@ end
 --- Runs fn(region) at every region, last to first, with VM's session maps off, then rebuilds
 --- the regions where they moved to. In extend mode each selection is active when fn runs.
 --- With `once_per_line`, runs once per line, at the first region of the line.
-local function at_each(fn, once_per_line)
+--- `state` ({ list, index, extend }, from util.input) replaces reading the regions.
+local function at_each(fn, once_per_line, state)
   local s = session.get()
+  if not s then
+    return
+  end
   local buf = api.nvim_get_current_buf()
-  local list, index = regions.read()
-  local extend = util.visual_mode() ~= nil
+  local list, index, extend
+  if state then
+    list, index, extend = state.list, state.index, state.extend
+  else
+    list, index = regions.read()
+    extend = util.visual_mode() ~= nil
+  end
   util.exit_visual()
   local marks = {}
   for i, r in ipairs(list) do
@@ -100,11 +109,12 @@ local function at_each(fn, once_per_line)
   end
 end
 
-local function run_keys(keys)
+local function run_keys(keys, state)
   last.keys = keys
   at_each(function()
     vim.cmd('normal ' .. vim.keycode(keys))
-  end)
+  end, false, state)
+  return true
 end
 
 --- \\z: a Normal command at every cursor, or a Visual command on every selection.
@@ -116,9 +126,9 @@ function M.run(opts)
     return run_keys(opts.keys)
   end
   local prompt = util.visual_mode() and 'Visual command: ' or 'Normal command: '
-  vim.ui.input({ prompt = prompt }, function(keys)
+  util.input({ prompt = prompt }, function(keys, state)
     if keys and keys ~= '' then
-      run_keys(keys)
+      return run_keys(keys, state)
     end
   end)
 end
@@ -131,11 +141,12 @@ function M.run_last()
   run_keys(last.keys)
 end
 
-local function run_command(cmd)
+local function run_command(cmd, state)
   last.ex = cmd
   at_each(function()
     vim.cmd(cmd)
-  end, true)
+  end, true, state)
+  return true
 end
 
 --- \\x: an Ex command at the line of every region (once per line).
@@ -146,9 +157,9 @@ function M.run_ex(opts)
   if opts and opts.command then
     return run_command(opts.command)
   end
-  vim.ui.input({ prompt = 'Ex command: ', completion = 'command' }, function(cmd)
+  util.input({ prompt = 'Ex command: ', completion = 'command' }, function(cmd, state)
     if cmd and cmd ~= '' then
-      run_command(cmd)
+      return run_command(cmd, state)
     end
   end)
 end

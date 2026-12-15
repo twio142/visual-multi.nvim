@@ -64,27 +64,37 @@ function M.replace(edits)
 end
 
 --- Rebuilds the regions after an edit: selections in extend mode, cursors otherwise.
-local function reselect(ranges, index, cursors)
-  if util.visual_mode() then
+--- @param extend? boolean default: the current mode
+local function reselect(ranges, index, cursors, extend)
+  if extend == nil then
+    extend = util.visual_mode() ~= nil
+  end
+  if extend then
     regions.select(ranges, index)
   else
     regions.set_cursors(cursors or vim.tbl_map(function(r) return { r.srow, r.scol } end, ranges), index)
   end
 end
 
---- Replaces the text of every selection with fn(region, i) (nil keeps it). Extend mode only.
-local function each_selection(fn)
-  if skip() or not util.visual_mode() then
-    return
-  end
-  local list, index = regions.read()
+--- Replaces the text of every selection in `list` with fn(region, i, n) (nil keeps it),
+--- then selects the new texts.
+local function rewrite(list, index, fn)
   local edits = {}
   for i, r in ipairs(list) do
     local e = normalize(r)
     e.text = fn(r, i, #list) or r.text
     edits[i] = e
   end
-  reselect(M.replace(edits), index)
+  reselect(M.replace(edits), index, nil, true)
+end
+
+--- rewrite() on the current selections. Extend mode only.
+local function each_selection(fn)
+  if skip() or not util.visual_mode() then
+    return
+  end
+  local list, index = regions.read()
+  rewrite(list, index, fn)
 end
 
 -- Case conversions ------------------------------------------------------------------------
@@ -355,25 +365,26 @@ function M.numbers(zero, append, opts)
     end
     local out = M.replace(edits)
     if extend then
-      return reselect(out, index)
+      return reselect(out, index, nil, true)
     end
     -- Cursors stay on their characters: before the appended text, after the prepended one.
     for i, r in ipairs(out) do
       cursors[i] = append and { r.srow, r.scol - edits[i].back } or { r.erow, r.ecol }
     end
-    reselect(out, index, cursors)
+    reselect(out, index, cursors, false)
   end
   if opts.start or opts.step or opts.separator then
     return run(opts.start or (zero and 0 or 1), opts.step or 1, opts.separator or '')
   end
   local default = (vim.v.count > 0 and vim.v.count or (zero and 0 or 1)) .. '/1/'
-  vim.ui.input({ prompt = 'Numbers (start/step/separator): ', default = default }, function(input)
+  util.input({ prompt = 'Numbers (start/step/separator): ', default = default }, function(input)
     if not input or input == '' then
       return
     end
     local start, step, sep = M.parse_numbers(input)
     if start then
       run(start, step, sep)
+      return true
     end
   end)
 end
@@ -396,8 +407,9 @@ function M.transform_regions(opts)
   if skip() or not util.visual_mode() then
     return
   end
+  local list, index = regions.read()
   local function run(expr)
-    each_selection(function(r, i, n)
+    rewrite(list, index, function(r, i, n)
       local ok, v = pcall(vim.fn.eval, M.expand(expr, r.text, i - 1, n))
       if not ok then
         return nil
@@ -407,13 +419,14 @@ function M.transform_regions(opts)
       end
       return type(v) == 'string' and v or vim.fn.string(v)
     end)
+    return true
   end
   if opts and opts.expr then
     return run(opts.expr)
   end
-  vim.ui.input({ prompt = 'Transform (%t text, %n number, %i index, %N count): ' }, function(input)
+  util.input({ prompt = 'Transform (%t text, %n number, %i index, %N count): ' }, function(input)
     if input and input ~= '' then
-      run(input)
+      return run(input)
     end
   end)
 end
@@ -424,31 +437,35 @@ function M.replace_pattern(opts)
     return
   end
   opts = opts or {}
-  local list = regions.read()
+  local list, index = regions.read()
   local function run(pat, rep)
-    each_selection(function(r)
+    rewrite(list, index, function(r)
       return vim.fn.substitute(r.text, pat, rep, 'g')
     end)
+    return true
   end
-  local function ask_replacement(pat)
+  -- `first` is the state of the first prompt: cancelling the second one restores from it.
+  local function ask_replacement(pat, first)
     if opts.replacement then
       return run(pat, opts.replacement)
     end
-    vim.ui.input({ prompt = 'Replace with: ' }, function(rep)
+    util.input({ prompt = 'Replace with: ' }, function(rep)
       if rep then
-        run(pat, rep)
+        return run(pat, rep)
       end
+      if first then
+        first.restore()
+      end
+      return true
     end)
-  end
-  if #list == 0 then
-    return
+    return true
   end
   if opts.pattern then
     return ask_replacement(opts.pattern)
   end
-  vim.ui.input({ prompt = 'Replace pattern: ' }, function(pat)
+  util.input({ prompt = 'Replace pattern: ' }, function(pat, state)
     if pat and pat ~= '' then
-      ask_replacement(pat)
+      return ask_replacement(pat, state)
     end
   end)
 end
@@ -537,8 +554,8 @@ function M.split_regions(opts)
   if skip() or not util.visual_mode() then
     return
   end
-  local list, index = regions.read()
-  require('visual-multi.search').ask_pattern(opts, 'Split regions on: ', function(pat)
+  require('visual-multi.search').ask_pattern(opts, 'Split regions on: ', function(pat, state)
+    local list, index = state.list, state.index
     local out, primary = {}, 1
     for i, r in ipairs(list) do
       local text = r.text
@@ -564,7 +581,8 @@ function M.split_regions(opts)
       end
       piece(start, #text)
     end
-    regions.apply(out, math.min(primary, #out), true)
+    regions.apply(out, math.min(primary, #out), true, true)
+    return true
   end)
 end
 

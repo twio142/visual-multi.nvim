@@ -70,6 +70,44 @@ function M.key(p)
   return p[1] .. ':' .. p[2]
 end
 
+--- vim.ui.input for commands. The regions and mode are read before asking and passed to
+--- fn(answer, state) as state.list, state.index, state.extend: a UI that asks in a window of
+--- its own (snacks, dressing, ...) answers later, after Visual mode was left. Then fn runs
+--- back in the original window, and the session's own restore of the selections is skipped:
+--- fn returns true when it rebuilt the regions; otherwise they are restored from state.
+function M.input(opts, fn)
+  local regions = require('visual-multi.regions')
+  local session = require('visual-multi.session')
+  local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
+  local list, index = regions.read()
+  local state = { list = list, index = index, extend = M.visual_mode() ~= nil, async = false }
+  function state.restore()
+    if state.async and session.get(buf) and #list > 0 then
+      regions.apply(list, index, false, state.extend)
+    end
+  end
+  local returned = false
+  vim.ui.input(opts, function(answer)
+    if not returned then
+      return fn(answer, state)
+    end
+    session.cancel_restore(buf)
+    vim.schedule(function()
+      if not api.nvim_win_is_valid(win) or api.nvim_win_get_buf(win) ~= buf then
+        return
+      end
+      api.nvim_set_current_win(win)
+      session.cancel_restore(buf, true)
+      state.async = true
+      require('visual-multi.log').log('input', 'answer after the prompt window: %s', answer)
+      if not fn(answer, state) then
+        state.restore()
+      end
+    end)
+  end)
+  returned = true
+end
+
 function M.warn(msg)
   require('visual-multi.log').trace('warn', msg)
   if require('visual-multi.config').options.show_warnings then
