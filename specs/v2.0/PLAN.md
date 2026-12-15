@@ -108,7 +108,7 @@ Gate (tests):
 
 Manual check:
 
-- `<C-n>` on a word, `n` a few times, `q` to skip one, `Q` to remove one, `<Esc>`. Cursors and selections use `MCursor`/`MCursorVisual`; other matches are highlighted with `Search`.
+- `<C-n>` on a word, `n` a few times, `q` to skip one, `Q` to remove one, `<Esc>`. The primary uses `VM_Mono`, the extra selections `VM_Extend`; other matches are highlighted with `Search`.
 - `<C-Down>` three times, type `ciwfoo<Esc>`, then `u`: one undo restores all lines.
 - `v` toggles between cursors and selections; motions move every cursor or extend every selection.
 - Your lualine component shows mode and count from `status()`, and nothing is echoed in the command line during any of this.
@@ -125,7 +125,7 @@ Tasks:
 - `reselect_last`: outside a session restore `visual-multi.last`; in a cursor-mode session restore the regions saved at the last switch out of extend mode.
 - `reselect_first` option.
 - Single Region mode: follow off while on.
-    - Entering Insert mode sets the other cursors aside in `visual-multi.parked` (drawn with `MCursor`), so typing edits only the current cursor.
+    - Entering Insert mode sets the other cursors aside in `visual-multi.parked` (drawn with `VM_Mono`), so typing edits only the current cursor.
     - `<Tab>`/`<S-Tab>` go to the next/previous cursor and enter Insert mode there with the key that was used (`i`, `a`, `I`, `A`).
     - Leaving Insert mode turns the parked cursors back into cursors. `single_mode_auto_reset` also turns the mode off if `<Tab>` was used.
 - `:VMSearch` (range, `!`, `@/` default, adds its pattern).

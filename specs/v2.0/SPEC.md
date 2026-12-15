@@ -31,7 +31,7 @@ lua/visual-multi/
     regions.lua      read regions in either mode, create selections
     search.lua       patterns, case setting, whole word, find/skip/remove
     keymaps.lua      permanent, buffer and insert keymaps
-    highlight.lua    match highlights
+    highlight.lua    VM highlight groups, match highlights
     status.lua       status()
     commands/        align, transpose, numbers, case, filter, transform, run, ...
     ex.lua           :VM* user commands
@@ -44,6 +44,8 @@ Namespaces owned by v2.0:
 | `visual-multi.parked` | Cursors hidden by Single Region mode while editing one cursor at a time |
 | `visual-multi.last` | Regions of the last session, for Reselect Last |
 | `visual-multi.matches` | Highlights of pattern matches that are not selected |
+| `visual-multi.regions` | Decoration provider drawing the VM groups over native's cursors and selections |
+| `visual-multi.primary` | The primary's cell in cursor mode |
 
 ## Session lifecycle
 
@@ -182,7 +184,7 @@ Everything else (`x X D Y J ~ & . <C-a> <C-x> a A i I o O c C d r R gu gU y p P 
 ## Single Region mode
 
 - `\\<CR>` toggles it. In cursor mode, motions move only the primary (follow mode off); commands still apply to every region.
-- In extend mode, native multicursor replays Visual motions at every selection whatever `'follow'` is, so the other selections are set aside (drawn with `MCursorVisual`) while the mode is on: motions and edits act on the current selection only, and `]`/`[` move to the next/previous selection. Turning the mode off, or switching to cursor mode, brings every selection back (as cursors in cursor mode).
+- In extend mode, native multicursor replays Visual motions at every selection whatever `'follow'` is, so the other selections are set aside (drawn with `VM_Extend`) while the mode is on: motions and edits act on the current selection only, and `]`/`[` move to the next/previous selection. Turning the mode off, or switching to cursor mode, brings every selection back (as cursors in cursor mode).
 - When you enter Insert mode (`i`, `a`, `I`, `A`), only the cursor you are on is edited. The other cursors stay where they are and stay visible. (Internally they are set aside in `visual-multi.parked` until Insert mode ends.)
 - `<Tab>` leaves the current cursor, goes to the next one, and enters Insert mode there with the same key you used. `<S-Tab>` does the same for the previous cursor.
 - When you leave Insert mode, all cursors are normal cursors again. With `single_mode_auto_reset`, Single Region mode also turns off if you used `<Tab>`.
@@ -289,13 +291,23 @@ vm.actions.<name>(opts?)
 
 ## Highlights
 
-v2.0 defines no highlight groups and never changes the native ones. Everything uses what native uses:
+v2.0 defines v1's groups with v1's default links (`default = true`, so a colorscheme or the user can set them; defined again on `ColorScheme`). The native groups alone are too faint.
 
 | What | Group |
 |---|---|
-| Cursors, including parked cursors in Single Region mode | `MCursor` |
-| Selections | `MCursorVisual` |
+| The primary in cursor mode; parked cursors in Single Region mode | `VM_Mono` (links to `IncSearch`) |
+| The extra selections in extend mode; parked selections in Single Region mode | `VM_Extend` (links to `PmenuSel`) |
+| The moving ends of the extra selections | `VM_Cursor` (links to `Visual`) |
+| The extra cursors in Insert mode | `VM_Insert` (links to `DiffChange`) |
+| The extra cursors in cursor mode | native `MCursor` |
+| The primary's selection | native `Visual` |
 | Pattern matches that are not selected | `Search` |
+
+- v2.0 never changes a native group, globally or per window.
+- The VM groups are drawn over native's highlights by the decoration provider `visual-multi.regions`, with ephemeral extmarks: selections at priority 4097 (native's `MCursorVisual` is 4096), cursors at 4098 (native's `MCursor` is 4097). Highlights combine, so a VM group that sets only a background shows native's foreground.
+- The primary's selection cannot be drawn over: Neovim draws `Visual` over every extmark.
+- The primary in cursor mode has an extmark in `visual-multi.primary`, moved on `CursorMoved`/`TextChanged`: moving the cursor redraws no line, so a provider would leave it behind.
+- A mode change redraws the session buffer, so the groups of the new mode show at once.
 
 ## Dropped
 
@@ -314,7 +326,7 @@ v2.0 defines no highlight groups and never changes the native ones. Everything u
 | Rewrite Last Search `\\r`, Search Menu `\\S` | Decided: not needed; to search for different text, restart with `<C-n>` |
 | Visual Subtract `\\s`, Visual Reduce `\\r` (Visual mode in a session) | Decided: they need one plain Visual selection on top of the regions (v1: `V`/`<C-v>`/`gv` in a session); natively those keys cascade to every cursor |
 | `set_statusline` option, VM's own statusline | Decided: v2.0 never touches `'statusline'`; statusline plugins read `status()` |
-| `VM_Mono`, `VM_Extend`, `VM_Cursor`, `VM_Insert`, themes, `theme`, `:VMTheme`, `highlight_matches` | Decided: use native highlight groups |
+| Themes, `theme`, `:VMTheme`, `highlight_matches` | Decided: set the `VM_*` groups instead; unselected matches use `Search` |
 | `live_editing`, `:VMLive` | Native insert mode is always live |
 | `insert_special_keys` `c-a`/`c-e`, insert `<C-^>`, `<C-f>`, `<C-b>`, `<C-d>`, arrow and word-motion remaps | Workarounds for VM's insert emulation; native insert mode handles real keys |
 | `user_operators`, `recursive_operations_at_cursors` | Native replays any operator, including plugin operators |
@@ -337,7 +349,7 @@ Behaviour that intentionally differs from the Vimscript plugin. Each is covered 
 | Clearing via VM only | Native `CTRL-L` or clearing the namespace also ends the session |
 | VM registers; unnamed register is blockwise after exit | Native per-cursor registers, joined linewise after exit |
 | Insert `<C-w>` also deletes the space before the word | Native `<C-w>` |
-| `VM_*` highlight groups and themes | Native `MCursor`, `MCursorVisual`, `Search` |
+| Themes; the extra cursors in cursor mode and the primary's selection use `VM_Mono`/`VM_Extend` | Set the `VM_*` groups yourself; the extra cursors in cursor mode are native `MCursor`, the primary's selection is `Visual` |
 | Sets the statusline | Never touches `'statusline'` |
 | `:VMLive`, `:VMRegisters`, `:VMTheme` | Removed |
 | `g:VM_*` variables | `setup()` table; unknown keys warn |

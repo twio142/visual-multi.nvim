@@ -84,6 +84,7 @@ function M.start(buf, opts)
   }
   M.sessions[buf] = s
   log.trace('session', ('START b%d case=%s no_maps=%s'):format(buf, s.case, tostring(s.no_maps)))
+  require('visual-multi.highlight').mark_primary()
   if not s.no_maps then
     vim.bo[buf].follow = true
     require('visual-multi.keymaps').install_session(s)
@@ -141,6 +142,7 @@ function M.stop(buf)
     util.exit_visual()
   end
   M.sessions[buf] = nil
+  require('visual-multi.highlight').mark_primary()
   require('visual-multi.keymaps').uninstall_session(s)
   M.busy(buf, function()
     api.nvim_buf_clear_namespace(buf, ns.cursors, 0, -1)
@@ -334,6 +336,7 @@ api.nvim_create_autocmd('ModeChanged', {
     if log.on and (s or extra_count(buf) > 0) then
       log.log('mode', '%s -> %s', from, to)
     end
+    require('visual-multi.highlight').mode_changed(buf)
     if s and is_visual(from) and (to == 'n' or to:sub(1, 1) == 'c') then
       s.left_visual = s.extend
     end
@@ -385,6 +388,21 @@ api.nvim_create_autocmd('BufWipeout', {
   group = group,
   callback = function(ev)
     M.sessions[ev.buf] = nil
+  end,
+})
+
+-- The primary's mark follows the cursor, and is only in the current window.
+api.nvim_create_autocmd({ 'CursorMoved', 'TextChanged', 'BufEnter', 'WinEnter' }, {
+  group = group,
+  callback = function()
+    require('visual-multi.highlight').mark_primary()
+  end,
+})
+
+api.nvim_create_autocmd('ColorScheme', {
+  group = group,
+  callback = function()
+    require('visual-multi.highlight').define()
   end,
 })
 

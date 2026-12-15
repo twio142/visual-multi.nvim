@@ -1,10 +1,128 @@
--- Highlights pattern matches that are not selected, in the visible lines, with Search.
+-- The VM highlight groups, and the highlights of pattern matches that are not selected.
+--
+-- Native multicursor draws the extra cursors with MCursor (priority 4097) and the extra
+-- selections with MCursorVisual (4096). VM never changes those groups: it draws its own
+-- groups on top, with ephemeral extmarks of a decoration provider at higher priorities.
+-- The primary, which native does not draw, gets an extmark of its own in cursor mode. The
+-- primary's selection stays Visual.
 
 local api = vim.api
 local util = require('visual-multi.util')
 
 local M = {}
 
+--- The VM groups and what they link to by default (as in v1).
+M.groups = {
+  VM_Mono = 'IncSearch', -- the primary in cursor mode; parked cursors in Single Region mode
+  VM_Extend = 'PmenuSel', -- the extra selections in extend mode; parked selections
+  VM_Cursor = 'Visual', -- the moving ends of the extra selections
+  VM_Insert = 'DiffChange', -- the extra cursors in Insert mode
+}
+
+local draw_ns = api.nvim_create_namespace('visual-multi.regions')
+local primary_ns = api.nvim_create_namespace('visual-multi.primary')
+
+local SELECTION, CURSOR = 4097, 4098 -- over native's 4096 and 4097
+
+--- Defines the VM groups, unless the colorscheme or the user did.
+function M.define()
+  for group, link in pairs(M.groups) do
+    api.nvim_set_hl(0, group, { link = link, default = true })
+  end
+end
+
+local function is_visual(mode)
+  local c = mode:sub(1, 1)
+  return c == 'v' or c == 'V' or c == '\22' or c == 's' or c == 'S' or c == '\19'
+end
+
+local function is_insert(mode)
+  local c = mode:sub(1, 1)
+  return c == 'i' or c == 'R'
+end
+
+--- Highlights the character at (row, col), 0-based, or the cell past the end of the line.
+local function cell(buf, ns, row, col, group, ephemeral)
+  local line = api.nvim_buf_get_lines(buf, row, row + 1, false)[1]
+  if not line then
+    return
+  end
+  local opts = { ephemeral = ephemeral or nil, priority = CURSOR }
+  if col >= #line then
+    opts.virt_text, opts.virt_text_pos = { { ' ', group } }, 'overlay'
+  else
+    opts.end_col, opts.hl_group = col + 1 + vim.str_utf_end(line, col + 1), group
+  end
+  api.nvim_buf_set_extmark(buf, ns, row, col, opts)
+end
+
+api.nvim_set_decoration_provider(draw_ns, {
+  on_win = function(_, _, buf, top, bot)
+    if not require('visual-multi.session').sessions[buf] then
+      return false
+    end
+    local mode = api.nvim_get_mode().mode
+    if is_insert(mode) then
+      for _, m in ipairs(api.nvim_buf_get_extmarks(buf, util.ns.cursors, { top, 0 }, { bot + 1, 0 }, {})) do
+        cell(buf, draw_ns, m[2], m[3], 'VM_Insert', true)
+      end
+    elseif is_visual(mode) then
+      local marks = api.nvim_buf_get_extmarks(buf, util.ns.visual, { top, 0 }, { bot + 1, 0 }, { details = true, overlap = true })
+      for _, m in ipairs(marks) do
+        local d = m[4]
+        api.nvim_buf_set_extmark(buf, draw_ns, m[2], m[3], {
+          ephemeral = true,
+          end_row = d.end_row,
+          end_col = d.end_col,
+          hl_eol = d.hl_eol,
+          hl_group = 'VM_Extend',
+          priority = SELECTION,
+          strict = false,
+        })
+      end
+      for _, m in ipairs(api.nvim_buf_get_extmarks(buf, util.ns.heads, { top, 0 }, { bot + 1, 0 }, {})) do
+        cell(buf, draw_ns, m[2], m[3], 'VM_Cursor', true)
+      end
+    end
+    return false
+  end,
+})
+
+local primary_buf -- the buffer with the primary's mark
+
+--- Marks the primary in cursor mode. An extmark that moves with the cursor, not the
+--- provider: moving the cursor redraws no line, so the provider would leave it behind.
+function M.mark_primary()
+  if util.cascading() then
+    return
+  end
+  if primary_buf and api.nvim_buf_is_valid(primary_buf) then
+    api.nvim_buf_clear_namespace(primary_buf, primary_ns, 0, -1)
+  end
+  primary_buf = nil
+  local buf = api.nvim_get_current_buf()
+  local mode = api.nvim_get_mode().mode
+  if not require('visual-multi.session').sessions[buf] or is_visual(mode) or is_insert(mode) then
+    return
+  end
+  local p = api.nvim_win_get_cursor(0)
+  primary_buf = buf
+  cell(buf, primary_ns, p[1] - 1, p[2], 'VM_Mono', false)
+end
+
+--- After the mode changed: the primary's mark, and the lines of the session buffer drawn
+--- again (a mode change alone redraws none of them).
+function M.mode_changed(buf)
+  if util.cascading() then
+    return
+  end
+  M.mark_primary()
+  if require('visual-multi.session').sessions[buf] then
+    api.nvim__redraw({ buf = buf, valid = false })
+  end
+end
+
+--- Highlights pattern matches that are not selected, in the visible lines, with Search.
 function M.refresh(buf)
   buf = buf or api.nvim_get_current_buf()
   if not api.nvim_buf_is_valid(buf) then

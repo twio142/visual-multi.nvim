@@ -19,6 +19,7 @@ function M.setup(opts)
     vim.notify('visual-multi: ' .. table.concat(problems, '; '), vim.log.levels.WARN)
   end
   keymaps.install_permanent()
+  require('visual-multi.highlight').define()
   require('visual-multi.session') -- autocmds that detect native cursors
   require('visual-multi.ex').install()
 end
