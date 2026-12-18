@@ -260,7 +260,10 @@ in |visual-multi-actions|.
                                                like native |Q| it turns
                                                'follow' off, so the cursor
                                                stays and the primary moves
-                                               on alone (\\= turns it on)
+                                               on alone (\\= turns it on). In
+                                               Single Region mode 'follow' is
+                                               off already, and stays tied to
+                                               the mode
   add_cursor_by_motion  (unbound)          n   add a cursor, move to
                                                {motion}, add a cursor
   add_cursor_down       <C-Down>           n   add a cursor below
