@@ -274,8 +274,8 @@ in |visual-multi-actions|.
                                                selected text
   visual_regex          \\/                x   select the matches of a
                                                pattern inside the selection
-  visual_find           \\f                x   select every occurrence of the
-                                               selected text in the selection
+  visual_find           \\f                x   select the matches of @/ inside
+                                               the selection
   visual_cursors        \\c                x   a cursor on every selected
                                                line (linewise: column 0;
                                                blockwise: the block's left
