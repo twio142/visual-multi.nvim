@@ -78,6 +78,8 @@ end
 --- Turns Single Region mode on or off.
 function M.set_single(s, on)
   s.single = on
+  -- The mode it was turned on in, for single_mode_reset_on_switch.
+  s.single_kind = on and (util.visual_mode() and 'extend' or 'cursor') or nil
   if not s.no_maps then
     vim.bo[s.buf].follow = not on
     require('visual-multi.keymaps').refresh_insert(s)

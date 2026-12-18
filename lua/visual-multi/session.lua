@@ -345,13 +345,16 @@ api.nvim_create_autocmd('ModeChanged', {
     if s and to:sub(1, 1) == 'c' and from:sub(1, 1) ~= 'c' then
       s.ex_visual = is_visual(from)
     end
-    -- Single Region mode: entering extend mode parks the other selections, once every cursor
-    -- has entered Visual mode. The cascade runs before scheduled callbacks, but typeahead
-    -- (fast typing, a mapping) runs before them too, so the next key parks them first.
-    if s and s.single and not s.parked_sel and is_visual(to) and not util.cascading() and not busy[buf] then
-      s.park_pending = true
+    -- Single Region mode, once the change has settled (see M.settle): with
+    -- single_mode_reset_on_switch, switching between cursor and extend mode turns it off;
+    -- otherwise entering extend mode parks the other selections.
+    if s and s.single and not util.cascading() and not busy[buf] then
+      s.switch_pending = true
+      if not s.parked_sel and is_visual(to) then
+        s.park_pending = true
+      end
       vim.schedule(function()
-        M.park_pending(buf)
+        M.settle(buf, true)
       end)
     end
     -- Single Region mode: park the other cursors while in Insert mode.
@@ -375,20 +378,41 @@ api.nvim_create_autocmd('ModeChanged', {
   end,
 })
 
---- Parks the other selections if entering extend mode in Single Region mode asked for it.
-function M.park_pending(buf)
+--- After a mode change in Single Region mode: turns the mode off if the session switched
+--- between cursor and extend mode (single_mode_reset_on_switch), else parks the other
+--- selections if extend mode was entered. Run from a scheduled callback, which waits for the
+--- cascade and for keys the action fed, and from the next key, since typeahead (fast typing,
+--- a mapping) runs before scheduled callbacks. Actions pass through other modes on their way
+--- (`n` leaves Visual mode to select again), so the mode is judged only once settled:
+--- `settled` is false for a key the user did not type (a fed key may be mid-action).
+function M.settle(buf, settled)
   local s = M.sessions[buf]
-  if not s or not s.park_pending or util.cascading() then
+  if not s or util.cascading() then
     return
   end
-  s.park_pending = nil
-  require('visual-multi.modes').park_selections()
+  if settled and s.switch_pending then
+    local mode = api.nvim_get_mode().mode
+    local kind = mode == 'n' and 'cursor' or is_visual(mode) and 'extend' or nil
+    -- Insert, Command-line and Operator-pending mode: judged when they end.
+    if kind then
+      s.switch_pending = nil
+      if s.single and kind ~= s.single_kind and cfg().single_mode_reset_on_switch then
+        log.log('single', 'switched to %s mode, turning Single Region mode off', kind)
+        s.park_pending = nil
+        require('visual-multi.modes').set_single(s, false)
+      end
+    end
+  end
+  if s.park_pending then
+    s.park_pending = nil
+    require('visual-multi.modes').park_selections()
+  end
 end
 
 -- The command that enters Insert mode, so <Tab> in Single Region mode can repeat it.
 local INSERT = { i = true, a = true, I = true, A = true }
 vim.on_key(function(_, typed)
-  M.park_pending(api.nvim_get_current_buf())
+  M.settle(api.nvim_get_current_buf(), typed ~= nil and typed ~= '')
   if typed and INSERT[typed] and api.nvim_get_mode().mode == 'n' then
     local s = M.sessions[api.nvim_get_current_buf()]
     if s then

@@ -21,6 +21,7 @@ M.defaults = {
   reselect_first = false,
   single_mode_maps = true,
   single_mode_auto_reset = true,
+  single_mode_reset_on_switch = false,
   filesize_limit = 0,
   debug = false,
 }

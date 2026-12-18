@@ -103,6 +103,7 @@ Defaults:
       reselect_first = false,
       single_mode_maps = true,
       single_mode_auto_reset = true,
+      single_mode_reset_on_switch = false,
       filesize_limit = 0,
       debug = false,
     })
@@ -180,6 +181,11 @@ single_mode_maps                       *visual-multi-opt-single_mode_maps*
 single_mode_auto_reset           *visual-multi-opt-single_mode_auto_reset*
     Turn Single Region mode off after leaving Insert mode, when <Tab> or
     <S-Tab> was used.
+
+single_mode_reset_on_switch *visual-multi-opt-single_mode_reset_on_switch*
+    Turn Single Region mode off when switching between cursor and extend
+    mode, either way. Entering extend mode then extends every selection,
+    and entering cursor mode moves every cursor. Insert mode keeps it on.
 
 filesize_limit                           *visual-multi-opt-filesize_limit*
     No session starts in a buffer larger than this many bytes. 0: no limit.
@@ -427,7 +433,9 @@ Insert mode.
 ==============================================================================
 9. SINGLE REGION MODE                            *visual-multi-single-region*
 
-`\\<CR>` toggles it. Add Cursor At Pos turns it on.
+`\\<CR>` toggles it. Add Cursor At Pos turns it on. With
+|visual-multi-opt-single_mode_reset_on_switch|, switching between cursor and
+extend mode turns it off.
 
 - Cursor mode: motions move only the primary ('follow' is off); commands
   still apply to every region.
