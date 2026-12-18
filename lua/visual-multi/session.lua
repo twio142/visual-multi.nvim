@@ -399,7 +399,8 @@ api.nvim_create_autocmd({ 'CursorMoved', 'TextChanged', 'BufEnter', 'WinEnter' }
   end,
 })
 
--- Redraws and marks held back during an action.
+-- Redraws held back during an action, and the primary's mark (an action can move the
+-- cursor and bring it back to where it started, and then no CursorMoved fires).
 api.nvim_create_autocmd('SafeState', {
   group = group,
   callback = function()

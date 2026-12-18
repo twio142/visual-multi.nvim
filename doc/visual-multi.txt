@@ -572,7 +572,8 @@ does not prompt:
 
 VM draws regions with these groups, on top of the native highlights:
 
-  *VMMono*    the cursor you are on, in cursor mode; cursors set aside in
+  *VMMono*    the cursor you are on, in cursor mode and at the moving end
+              of your selection in extend mode; cursors set aside in
               Single Region mode. Links to |hl-IncSearch|.
   *VMExtend*  the other selections in extend mode; selections set aside
               in Single Region mode. Links to |hl-PmenuSel|.
@@ -581,8 +582,8 @@ VM draws regions with these groups, on top of the native highlights:
   *VMInsert*  the other cursors in Insert mode. Links to |hl-TabLine|.
 
 The other cursors in cursor mode keep the native look (MCursor), and your
-own selection keeps |hl-Visual|. Pattern matches that are not selected use
-|hl-Search|.
+own selection keeps |hl-Visual| apart from its VMMono cell. Pattern matches
+that are not selected use |hl-Search|.
 
 The links are defaults: a colorscheme or your config can set the groups, and
 VM keeps them. VM never changes a native group. Highlights combine, so give a

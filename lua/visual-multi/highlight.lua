@@ -3,8 +3,10 @@
 -- Native multicursor draws the extra cursors with MCursor (priority 4097) and the extra
 -- selections with MCursorVisual (4096). VM never changes those groups: it draws its own
 -- groups on top, with ephemeral extmarks of a decoration provider at higher priorities.
--- The primary, which native does not draw, gets an extmark of its own in cursor mode. The
--- primary's selection stays Visual.
+-- The primary, which native does not draw, gets an extmark of its own in cursor and extend
+-- mode. The primary's selection stays Visual: Neovim draws Visual over the highlight of
+-- every extmark, but not over overlay virtual text, so in extend mode the primary's cell is
+-- drawn as overlay text that repeats the character under it.
 
 local api = vim.api
 local util = require('visual-multi.util')
@@ -89,31 +91,68 @@ api.nvim_set_decoration_provider(draw_ns, {
 })
 
 local primary_buf -- the buffer with the primary's mark
+
+--- The character at (row, col), 0-based, drawn over Visual with group: overlay text that
+--- repeats it (a Tab as the spaces it takes up), or a space past the end of the line.
+local function overlay(buf, ns, row, col, group)
+  local line = api.nvim_buf_get_lines(buf, row, row + 1, false)[1]
+  if not line then
+    return
+  end
+  local text = ' '
+  if col < #line then
+    text = line:sub(col + 1, col + 1 + vim.str_utf_end(line, col + 1))
+    if text == '\t' then
+      local span = vim.fn.virtcol({ row + 1, col + 1 }, true)
+      text = (' '):rep(span[2] - span[1] + 1)
+    end
+  end
+  api.nvim_buf_set_extmark(buf, ns, row, col, {
+    virt_text = { { text, group } },
+    virt_text_pos = 'overlay',
+    hl_mode = 'combine',
+    priority = CURSOR,
+  })
+end
+
+local last_mark -- what the primary's mark was drawn for
 local held_lazyredraw -- the user's 'lazyredraw' while hold_redraw() holds it
 
---- Marks the primary in cursor mode. An extmark that moves with the cursor, not the
---- provider: moving the cursor redraws no line, so the provider would leave it behind.
---- Does nothing while hold_redraw() holds drawing back: SafeState then marks it.
+--- Marks the primary in cursor and extend mode. An extmark that moves with the cursor, not
+--- the provider: moving the cursor redraws no line, so the provider would leave it behind.
+--- Also run on SafeState: an action can move the cursor and bring it back to where it
+--- started (<C-n> on the last character of a word), and then no CursorMoved fires. Does
+--- nothing when the buffer, position, mode, text and session are as when last drawn, or
+--- while hold_redraw() holds drawing back: SafeState then marks it.
 function M.mark_primary()
   if util.cascading() or held_lazyredraw ~= nil then
     return
   end
+  local buf = api.nvim_get_current_buf()
+  local session = require('visual-multi.session').sessions[buf]
+  local p = api.nvim_win_get_cursor(0)
+  local mode = api.nvim_get_mode().mode
+  local key = table.concat({ buf, p[1], p[2], mode, api.nvim_buf_get_changedtick(buf), tostring(session) }, ':')
+  if key == last_mark then
+    return
+  end
+  last_mark = key
   if primary_buf and api.nvim_buf_is_valid(primary_buf) then
     api.nvim_buf_clear_namespace(primary_buf, primary_ns, 0, -1)
   end
   primary_buf = nil
-  local buf = api.nvim_get_current_buf()
-  local mode = api.nvim_get_mode().mode
-  if not require('visual-multi.session').sessions[buf] or is_visual(mode) or is_insert(mode) then
+  if not session or is_insert(mode) then
     return
   end
-  local p = api.nvim_win_get_cursor(0)
   primary_buf = buf
-  cell(buf, primary_ns, p[1] - 1, p[2], 'VMMono', false)
+  if is_visual(mode) then
+    overlay(buf, primary_ns, p[1] - 1, p[2], 'VMMono')
+  else
+    cell(buf, primary_ns, p[1] - 1, p[2], 'VMMono', false)
+  end
 end
 
 local redraw_due = {} -- [buf] = true: the mode changed since the buffer was last drawn
-local mark_due = false -- the mode changed since the primary was last marked
 
 --- After the mode changed: the lines of the session buffer are drawn again (a mode change
 --- alone redraws none of them), and the primary's mark updated, on the next SafeState.
@@ -123,7 +162,6 @@ function M.mode_changed(buf)
   if util.cascading() then
     return
   end
-  mark_due = true
   if require('visual-multi.session').sessions[buf] then
     redraw_due[buf] = true
   end
@@ -140,8 +178,7 @@ end
 
 --- SafeState: nothing is pending and Nvim is about to draw and wait for a key.
 function M.safe_state()
-  local held = held_lazyredraw ~= nil
-  if held then
+  if held_lazyredraw ~= nil then
     vim.o.lazyredraw = held_lazyredraw
     held_lazyredraw = nil
   end
@@ -151,10 +188,7 @@ function M.safe_state()
       api.nvim__redraw({ buf = buf, valid = false })
     end
   end
-  if mark_due or held then
-    mark_due = false
-    M.mark_primary()
-  end
+  M.mark_primary()
 end
 
 --- Highlights pattern matches that are not selected, in the visible lines, with Search.
