@@ -51,7 +51,7 @@ All code is in `lua/visual-multi/`.
 
 - Cursors are extmarks in the `nvim.multicursor` namespace; Visual selections are in `nvim.multicursor.visual`.
 - `CmdAtom` fires after each user action; native then replays it at every cursor with `v:cascading` set. Plugin actions return early when `util.cascading()` is true, so they run once and act on all regions themselves.
-- A session sets the buffer's `'follow'` option (motions move every cursor) and restores it at the end. Single Region mode and Add Cursor At Pos turn it off.
+- A session sets the buffer's `'follow'` option (motions move every cursor) and restores it at the end. Single Region mode turns it off; Add Cursor At Pos turns that mode on.
 - A session also starts when cursors appear natively (`Q`, the mouse, the API).
 - Session keys are buffer-local, so they win over global keys and other plugins' buffer maps; the covered maps come back when the session ends (`:VMDebug` lists them).
 

@@ -75,33 +75,11 @@ function M.toggle_single_region()
   M.set_single(s, not s.single)
 end
 
---- Frees the primary ('follow' off: motions move only the primary, so the other cursors
---- stay where they are) or ties it again. Holds for the session: Single Region mode
---- turning off keeps it.
-function M.set_free(s, on)
-  s.free = on
-  if not s.no_maps then
-    vim.bo[s.buf].follow = not (s.single or s.free)
-  end
-end
-
---- \\= : like native q=, turns 'follow' back on after Add Cursor At Pos turned it off (or off).
-function M.toggle_follow()
-  if util.cascading() then
-    return
-  end
-  local s = session.get()
-  if not s then
-    return
-  end
-  M.set_free(s, not s.free)
-end
-
 --- Turns Single Region mode on or off.
 function M.set_single(s, on)
   s.single = on
   if not s.no_maps then
-    vim.bo[s.buf].follow = not (on or s.free)
+    vim.bo[s.buf].follow = not on
     require('visual-multi.keymaps').refresh_insert(s)
   end
   if on and util.visual_mode() then

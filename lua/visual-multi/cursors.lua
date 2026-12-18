@@ -85,9 +85,8 @@ function M.add_cursor_vertical(dir, opts)
   session.after_change(buf)
 end
 
---- \\\ : toggles a cursor at the primary. Like native Q, it frees the primary ('follow'
---- off), so the cursor stays and the primary moves on alone; \\= ties it again. In Single
---- Region mode 'follow' is off already, and turning the mode off turns it back on.
+--- \\\ : toggles a cursor at the primary and turns Single Region mode on, so the cursor stays
+--- and the primary moves on alone; turning the mode off ties the cursors again.
 function M.add_cursor_at_pos()
   if util.cascading() then
     return
@@ -114,9 +113,10 @@ function M.add_cursor_at_pos()
       api.nvim_buf_set_extmark(0, ns.cursors, cur[1] - 1, cur[2], {})
     end)
   end
-  -- Single Region mode has 'follow' off already; freeing here would keep it off once the mode ends.
-  if not s.single then
-    require('visual-multi.modes').set_free(s, true)
+  -- Without session keymaps there is no way to turn the mode off, and in Insert mode it would
+  -- edit only one cursor.
+  if not s.single and not s.no_maps then
+    require('visual-multi.modes').set_single(s, true)
   end
   session.after_change(buf)
 end

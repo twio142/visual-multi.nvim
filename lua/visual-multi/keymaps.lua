@@ -46,7 +46,6 @@ M.list = {
   S('exit', '<Esc>', 'Exit Visual-Multi'),
   S('switch_mode', 'v', 'Switch cursor/extend mode'),
   S('toggle_single_region', '<leader><CR>', 'Toggle Single Region mode'),
-  S('toggle_follow', '<leader>=', "Toggle 'follow' (motions move all cursors)", 'cursor'),
   S('toggle_mappings', '<leader><Space>', 'Toggle Visual-Multi mappings'),
   S('find_next', 'n', 'Find next match'),
   S('find_prev', 'N', 'Find previous match'),
