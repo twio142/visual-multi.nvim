@@ -577,8 +577,8 @@ VM draws regions with these groups, on top of the native highlights:
   *VMExtend*  the other selections in extend mode; selections set aside
               in Single Region mode. Links to |hl-PmenuSel|.
   *VMCursor*  the moving ends of the other selections. Links to
-              |hl-Visual|.
-  *VMInsert*  the other cursors in Insert mode. Links to |hl-DiffChange|.
+              |hl-PmenuMatchSel|.
+  *VMInsert*  the other cursors in Insert mode. Links to |hl-TabLine|.
 
 The other cursors in cursor mode keep the native look (MCursor), and your
 own selection keeps |hl-Visual|. Pattern matches that are not selected use

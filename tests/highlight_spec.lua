@@ -3,7 +3,7 @@
 
 local H = require('helpers')
 
-local GROUPS = { VMMono = 'IncSearch', VMExtend = 'PmenuSel', VMCursor = 'Visual', VMInsert = 'DiffChange' }
+local GROUPS = { VMMono = 'IncSearch', VMExtend = 'PmenuSel', VMCursor = 'PmenuMatchSel', VMInsert = 'TabLine' }
 local COLORS = {
   VMMono = 0x111111,
   VMExtend = 0x222222,

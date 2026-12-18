@@ -15,8 +15,8 @@ local M = {}
 M.groups = {
   VMMono = 'IncSearch', -- the primary in cursor mode; parked cursors in Single Region mode
   VMExtend = 'PmenuSel', -- the extra selections in extend mode; parked selections
-  VMCursor = 'Visual', -- the moving ends of the extra selections
-  VMInsert = 'DiffChange', -- the extra cursors in Insert mode
+  VMCursor = 'PmenuMatchSel', -- the moving ends of the extra selections
+  VMInsert = 'TabLine', -- the extra cursors in Insert mode
 }
 
 local draw_ns = api.nvim_create_namespace('visual-multi.regions')
