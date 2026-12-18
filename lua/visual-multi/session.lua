@@ -399,6 +399,14 @@ api.nvim_create_autocmd({ 'CursorMoved', 'TextChanged', 'BufEnter', 'WinEnter' }
   end,
 })
 
+-- Redraws and marks held back during an action.
+api.nvim_create_autocmd('SafeState', {
+  group = group,
+  callback = function()
+    require('visual-multi.highlight').safe_state()
+  end,
+})
+
 api.nvim_create_autocmd('ColorScheme', {
   group = group,
   callback = function()

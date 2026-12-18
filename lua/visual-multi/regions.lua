@@ -283,6 +283,9 @@ function M.select(ranges, primary)
   if #list == 1 then
     select_here()
   else
+    -- The selection is made at every cursor after this returns: until then the regions
+    -- are cursors in Normal mode, which must not be drawn.
+    require('visual-multi.highlight').hold_redraw()
     util.feed(plug, true)
   end
 end

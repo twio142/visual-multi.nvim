@@ -107,6 +107,24 @@ describe('highlights', function()
     H.eq(cells(c, { { 1, 1 }, { 1, 2 }, { 1, 3 }, { 2, 1 }, { 2, 2 }, { 1, 5 } }), { 'VMExtend', 'VMExtend', 'VMCursor', 'Visual', 'Visual', 0 })
   end)
 
+  it_v2('n gives lazyredraw back as it was after selecting again', function()
+    for _, lz in ipairs({ false, true }) do
+      local c = H.child()
+      c:lua('vim.o.lazyredraw = ...', lz)
+      c:buf({ 'foo foo foo' }, { 1, 0 })
+      c:type('<C-n>nn')
+      c:expect_regions({ { 1, 0, 'foo' }, { 1, 4, 'foo' }, { 1, 8, 'foo' } })
+      H.eq(c:lua('return vim.o.lazyredraw'), lz)
+    end
+  end)
+
+  it_v2('cursor mode after extend mode: the primary is VMMono again', function()
+    local c = colored()
+    c:buf({ 'foo bar', 'foo bar' }, { 1, 0 })
+    c:type('<C-Down>viwv')
+    H.eq(cells(c, { { 2, 3 } }), { 'VMMono' })
+  end)
+
   it_v2('Insert mode: the extra cursors are VMInsert, the primary is not drawn', function()
     local c = colored()
     c:buf({ 'foo', 'foo' }, { 1, 0 })

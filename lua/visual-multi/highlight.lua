@@ -89,11 +89,13 @@ api.nvim_set_decoration_provider(draw_ns, {
 })
 
 local primary_buf -- the buffer with the primary's mark
+local held_lazyredraw -- the user's 'lazyredraw' while hold_redraw() holds it
 
 --- Marks the primary in cursor mode. An extmark that moves with the cursor, not the
 --- provider: moving the cursor redraws no line, so the provider would leave it behind.
+--- Does nothing while hold_redraw() holds drawing back: SafeState then marks it.
 function M.mark_primary()
-  if util.cascading() then
+  if util.cascading() or held_lazyredraw ~= nil then
     return
   end
   if primary_buf and api.nvim_buf_is_valid(primary_buf) then
@@ -110,15 +112,48 @@ function M.mark_primary()
   cell(buf, primary_ns, p[1] - 1, p[2], 'VMMono', false)
 end
 
---- After the mode changed: the primary's mark, and the lines of the session buffer drawn
---- again (a mode change alone redraws none of them).
+local redraw_due = {} -- [buf] = true: the mode changed since the buffer was last drawn
+local mark_due = false -- the mode changed since the primary was last marked
+
+--- After the mode changed: the lines of the session buffer are drawn again (a mode change
+--- alone redraws none of them), and the primary's mark updated, on the next SafeState.
+--- Not at once: an action can pass through other modes on its way (`n` leaves Visual mode
+--- and selects again at every cursor), and drawing then would flash the passing mode.
 function M.mode_changed(buf)
   if util.cascading() then
     return
   end
-  M.mark_primary()
+  mark_due = true
   if require('visual-multi.session').sessions[buf] then
-    api.nvim__redraw({ buf = buf, valid = false })
+    redraw_due[buf] = true
+  end
+end
+
+--- Holds back drawing until the next SafeState, for an action that passes through other
+--- states before it ends (leaving Visual mode to select again at every cursor).
+function M.hold_redraw()
+  if held_lazyredraw == nil then
+    held_lazyredraw = vim.o.lazyredraw
+    vim.o.lazyredraw = true
+  end
+end
+
+--- SafeState: nothing is pending and Nvim is about to draw and wait for a key.
+function M.safe_state()
+  local held = held_lazyredraw ~= nil
+  if held then
+    vim.o.lazyredraw = held_lazyredraw
+    held_lazyredraw = nil
+  end
+  for buf in pairs(redraw_due) do
+    redraw_due[buf] = nil
+    if api.nvim_buf_is_valid(buf) and require('visual-multi.session').sessions[buf] then
+      api.nvim__redraw({ buf = buf, valid = false })
+    end
+  end
+  if mark_due or held then
+    mark_due = false
+    M.mark_primary()
   end
 end
 
