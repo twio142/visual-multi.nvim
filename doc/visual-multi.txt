@@ -202,6 +202,10 @@ While a session runs:
   buffer-local mapping on the same key (from a plugin, an ftplugin,
   which-key's prefix triggers) is covered and restored when the session
   ends. |:VMDebug| lists the mappings the last session covered.
+- |%| in extend mode is the built-in one. matchit's Visual |%| jumps back
+  to a mark, and marks are not kept per cursor, so every cursor would land
+  in the same place and merge. A `%` in |visual-multi-opt-custom_motions|
+  or |visual-multi-opt-custom_remaps| replaces it.
 
 A session ends on <Esc>, or when the cursors disappear by other means
 (|CTRL-L|, |:edit!|, clearing the `nvim.multicursor` namespace). When it ends,

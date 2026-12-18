@@ -259,6 +259,11 @@ local function session_maps(s, insert_only)
       out[#out + 1] = { 'n', lhs, rhs, { desc = 'VM: motion' } }
       out[#out + 1] = { 'x', lhs, rhs, { desc = 'VM: motion' } }
     end
+    -- Visual % from matchit (loaded by default) ends with `` to the '' mark. Marks are not
+    -- kept per cursor, so every cursor jumps to the same place and they all merge.
+    if not opts.custom_remaps['%'] and not opts.custom_motions['%'] then
+      out[#out + 1] = { 'x', '%', '%', { desc = 'VM: built-in %' } }
+    end
   end
   return out
 end
