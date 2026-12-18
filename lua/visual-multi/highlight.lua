@@ -4,9 +4,10 @@
 -- selections with MCursorVisual (4096). VM never changes those groups: it draws its own
 -- groups on top, with ephemeral extmarks of a decoration provider at higher priorities.
 -- The primary, which native does not draw, gets an extmark of its own in cursor and extend
--- mode. The primary's selection stays Visual: Neovim draws Visual over the highlight of
--- every extmark, but not over overlay virtual text, so in extend mode the primary's cell is
--- drawn as overlay text that repeats the character under it.
+-- mode. Neovim draws Visual over the highlight of every extmark, so the primary's selection
+-- is drawn with VMExtend by mapping Visual to it in the window's 'winhighlight', and in
+-- extend mode the primary's cell is overlay virtual text (drawn over Visual) that repeats
+-- the character under it.
 
 local api = vim.api
 local util = require('visual-multi.util')
@@ -115,6 +116,48 @@ local function overlay(buf, ns, row, col, group)
   })
 end
 
+local VISUAL = 'Visual:VMExtend'
+local winhl = {} -- [win] = { old = 'winhighlight' before VM changed it, set = what VM set }
+
+--- 'winhighlight' value v without VM's entry, and without any other Visual entry when
+--- also_visual is set.
+local function strip(v, also_visual)
+  local out = {}
+  for entry in vim.gsplit(v, ',', { plain = true, trimempty = true }) do
+    if entry ~= VISUAL and not (also_visual and entry:find('^Visual:')) then
+      out[#out + 1] = entry
+    end
+  end
+  return table.concat(out, ',')
+end
+
+local function set_winhl(win, v)
+  api.nvim_set_option_value('winhighlight', v, { win = win, scope = 'local' })
+end
+
+--- Draws Visual (the primary's selection) with VMExtend in the current window while its
+--- buffer has a session, and gives every other window back its 'winhighlight'. When
+--- something else changed the option meanwhile, only VM's entry is taken out.
+local function swap_visual(on)
+  local win = api.nvim_get_current_win()
+  for w, saved in pairs(winhl) do
+    if not (on and w == win) then
+      winhl[w] = nil
+      if api.nvim_win_is_valid(w) then
+        local cur = vim.wo[w].winhighlight
+        set_winhl(w, cur == saved.set and saved.old or strip(cur))
+      end
+    end
+  end
+  if on and not winhl[win] then
+    local old = strip(vim.wo[win].winhighlight) -- a split copies VM's entry
+    local rest = strip(old, true)
+    local set = rest == '' and VISUAL or rest .. ',' .. VISUAL
+    winhl[win] = { old = old, set = set }
+    set_winhl(win, set)
+  end
+end
+
 local last_mark -- what the primary's mark was drawn for
 local held_lazyredraw -- the user's 'lazyredraw' while hold_redraw() holds it
 
@@ -130,6 +173,7 @@ function M.mark_primary()
   end
   local buf = api.nvim_get_current_buf()
   local session = require('visual-multi.session').sessions[buf]
+  swap_visual(session ~= nil)
   local p = api.nvim_win_get_cursor(0)
   local mode = api.nvim_get_mode().mode
   local key = table.concat({ buf, p[1], p[2], mode, api.nvim_buf_get_changedtick(buf), tostring(session) }, ':')
