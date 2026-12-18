@@ -346,10 +346,12 @@ api.nvim_create_autocmd('ModeChanged', {
       s.ex_visual = is_visual(from)
     end
     -- Single Region mode: entering extend mode parks the other selections, once every cursor
-    -- has entered Visual mode (the cascade runs before scheduled callbacks).
+    -- has entered Visual mode. The cascade runs before scheduled callbacks, but typeahead
+    -- (fast typing, a mapping) runs before them too, so the next key parks them first.
     if s and s.single and not s.parked_sel and is_visual(to) and not util.cascading() and not busy[buf] then
+      s.park_pending = true
       vim.schedule(function()
-        require('visual-multi.modes').park_selections()
+        M.park_pending(buf)
       end)
     end
     -- Single Region mode: park the other cursors while in Insert mode.
@@ -373,9 +375,20 @@ api.nvim_create_autocmd('ModeChanged', {
   end,
 })
 
+--- Parks the other selections if entering extend mode in Single Region mode asked for it.
+function M.park_pending(buf)
+  local s = M.sessions[buf]
+  if not s or not s.park_pending or util.cascading() then
+    return
+  end
+  s.park_pending = nil
+  require('visual-multi.modes').park_selections()
+end
+
 -- The command that enters Insert mode, so <Tab> in Single Region mode can repeat it.
 local INSERT = { i = true, a = true, I = true, A = true }
 vim.on_key(function(_, typed)
+  M.park_pending(api.nvim_get_current_buf())
   if typed and INSERT[typed] and api.nvim_get_mode().mode == 'n' then
     local s = M.sessions[api.nvim_get_current_buf()]
     if s then
